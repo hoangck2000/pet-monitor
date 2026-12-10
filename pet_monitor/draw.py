@@ -53,6 +53,29 @@ BUBBLE = {
 MOOD_BUBBLE = {"type": "work", "run": "work", "read": "work", "full": "eat", "eat": "eat"}
 
 
+_shadows = {}
+
+
+def shadow_image(widget, w, h):
+    """Ảnh bóng bầu dục dither 1 điểm ảnh (chỉ đặc / trong suốt, vì nền cửa sổ là màu khóa trong suốt).
+    Dày ở giữa, thưa dần ra mép. Lưu đệm theo cỡ."""
+    key = (w, h)
+    if key not in _shadows:
+        from PIL import Image, ImageTk
+        img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        px = img.load()
+        for y in range(h):
+            for x in range(w):
+                d = ((x + 0.5 - w / 2) / (w / 2)) ** 2 + ((y + 0.5 - h / 2) / (h / 2)) ** 2
+                if d > 1:
+                    continue
+                dense = d < 0.35  # lõi: 50%; viền: 25%
+                if (x + y) % 2 == 0 and (dense or (x % 2 == 0 and y % 2 == 0)):
+                    px[x, y] = (34, 27, 22, 255)
+        _shadows[key] = ImageTk.PhotoImage(img, master=widget)
+    return _shadows[key]
+
+
 class DrawMixin:
     """Hình mèo, hạt, bong bóng. Trộn vào DesktopCat."""
     def emit(self, kind, n=1, colors=("#f49ac1",), at=None, spread=10, vx=0.8, vy=-1.6, life=18, gravity=0.0):
@@ -86,8 +109,17 @@ class DrawMixin:
         x, y = self.to_screen(*self.cell_point(8, 9))
         self.emit("dot", 7, ("#9aa0b5", "#c3c8d8"), at=(x, y), spread=10, vx=2.2, vy=-0.9, life=8, gravity=0.12)
 
+    def shared_mood(self):
+        """Hiệu ứng tâm trạng: con chính theo Claude; các con khác "lây" tâm trạng của con chính (chỉ hiệu ứng)."""
+        if getattr(self, "is_main", True) or not getattr(self, "stage", None) or not self.stage.pets:
+            return self.mood
+        main = self.stage.pets[0]
+        return main.mood if main.mood in ("happy", "levelup", "love", "eat") else self.mood
+
     def mood_fx(self):
-        t, mood, act = self.t, self.mood, self.act
+        t, act = self.t, self.act
+        mood = self.shared_mood()
+        self.species_fx()
         if act == "nap" and t % 14 == 0:
             self.emit("z", 1, ("#b8c0d6", "#7aa2f7"), vx=0.2, vy=-0.9, life=26, spread=2)
         if (mood == "love" or self.hover > 8) and t % 6 == 0:
@@ -96,8 +128,32 @@ class DrawMixin:
             self.emit("spark" if mood == "happy" else "star", 1, RAINBOW, spread=22, vx=1.4, vy=-1.8, life=14)
         if mood == "eat" and t % 9 == 0:
             self.emit("note", 1, ("#f2a65a", "#ffd166"), vy=-1.2, life=20)
-        if act in ("run", "zoomies") and t % 2 == 0:
+        if act in ("run", "zoomies", "scurry") and t % 2 == 0:
             self.dust(1)
+
+    def species_fx(self):
+        """Hiệu ứng khi di chuyển / làm thói quen, theo loài (mọi con đều có)."""
+        t, act, place = self.t, self.act, self.place
+        if act == "walk" and place in ("floor", "ledge") and t % 6 == 0:
+            self.dust(1)
+        if act == "hopwalk" and self.step % 4 == 0:  # thỏ: mỗi cú nhảy chạm đất tung bụi
+            self.dust(2, back=True)
+        elif act == "binky" and t % 3 == 0:
+            self.emit("heart", 1, ("#f49ac1", "#ffb3d1"), spread=10, vy=-1.6, life=16)
+        elif act == "wag" and t % 5 == 0:  # chó vẫy đuôi
+            self.emit("heart", 1, ("#ffb3d1", "#f49ac1"), at=self.feet_point(True), spread=4, vy=-1.2, life=14)
+        elif act == "dig" and t % 2 == 0:
+            self.emit("dot", 1, ("#8b5a2b", "#a8743f"), at=self.feet_point(False), spread=5, vx=-self.dir * 1.6, vy=-1.3,
+                      life=10, gravity=0.15)
+        elif act == "sniff" and t % 7 == 0:
+            self.emit("note", 1, ("#c3c8d8",), at=self.head_point(), spread=3, vy=-0.5, life=10)
+        elif act == "wheel" and t % 3 == 0:  # hamster chạy bánh xe
+            self.emit("spark", 1, ("#ffd166", "#ffffff"), at=self.feet_point(False), spread=10, vy=-0.8, life=8)
+        elif act == "stuff" and t % 8 == 0:
+            self.emit("heart", 1, ("#f2a65a", "#ffd166"), spread=6, vy=-1.0, life=14)
+        if place == "fly" and t % 4 == 0:  # chim: vệt lông và lấp lánh khi bay
+            self.emit("spark", 1, ("#ffffff", "#bfe3ff", "#ffd166"), at=self.feet_point(True), spread=6,
+                      vx=-self.dir * 0.6, vy=0.4, life=12)
 
     # ---------- Vẽ ----------
     # --- trạng thái chung các loài dùng khi chọn khung hình ---
@@ -146,6 +202,11 @@ class DrawMixin:
         rest = surf == "floor" and self.act in ("sit", "nap", "watch", "groom", "yawn", "type") and self.lift == 0
         bob = round(self.s) if rest and (self.t // (12 if self.act == "nap" else 7)) % 2 else 0
         pal = getattr(self, "pal", PAL)
+        # Bóng dưới chân (đứng trên sàn / mép cửa sổ): bầu dục dẹt kiểu dither 50%, nhảy lên thì nhỏ lại
+        if surf == "floor" and self.place in ("floor", "ledge", "winL", "winR") and self.spin is None:
+            ax, ay = self.anchor()
+            img = shadow_image(self.canvas, round(max(4, 12 - 2 * self.lift) * p), max(4, round(p * 1.6)))
+            c.create_image(ax, ay, image=img, anchor="s")
         for y, row in enumerate(self.sprite()):
             yy = y0 + y * p + (bob if y < 8 else 0)
             x = 0

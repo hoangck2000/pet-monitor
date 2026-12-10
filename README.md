@@ -1,10 +1,9 @@
 # Pet Monitor
 
+**Tiếng Việt** · [English](README.en.md)
+
 Thú cưng pixel đi lại trên màn hình Windows: mèo, chó, thỏ, chim, hamster. Mỗi loài có thói quen, lời thoại
 và bong bóng thoại riêng; nhiều con cùng lúc sẽ chơi với nhau.
-
-*Pixel pets that roam your Windows desktop: cat, dog, rabbit, bird and hamster, each with its own habits,
-lines and speech bubbles. Put several on screen and they play together. Vietnamese and English UI.*
 
 ![Bong bóng thoại theo loài](designs/bubbles.png)
 
@@ -14,6 +13,7 @@ lines and speech bubbles. Put several on screen and they play together. Vietname
   chim bay và đậu trên mép cửa sổ; hamster chạy bánh xe, nhét má. Mỗi con có tên riêng, bộ lông và con non.
 - **Chơi với nhau** khi có từ 2 con (chỉnh được): chó đuổi mèo, mèo rình chim, đánh hơi chào hỏi, ngủ chung…
 - **Tương tác với bạn:** vuốt ve, cho ăn, kéo thả và ném, đồ chơi (len, bóng, chuột), đuổi con trỏ, gõ phím theo bạn.
+  Hiệu ứng hạt, bóng đổ mềm, bong bóng thoại có chữ đổ bóng.
 - **Nhắc nhở:** nhắc nghỉ ngơi (số phút tùy chọn), báo pin yếu, hẹn giờ.
 - **Thời tiết và mùa:** mũ theo dịp lễ, che ô khi trời mưa (Open-Meteo, tùy chọn).
 - **Kết nối Claude Code (tùy chọn):** con chính phản ứng theo việc Claude đang làm khi dùng cùng mod `pet-cat`.

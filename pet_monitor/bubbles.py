@@ -228,7 +228,7 @@ def render(text, species="cat", scale=1.0, mood="", text_scale=1.0, right=False,
     bw = max(tw + left_pad + right_pad, 150 * k)
     bh = max(len(lines) * lh + pad_y * 2, 64 * k)
     rad = min(bh / 2, 26 * k)
-    margin = 14 * k
+    margin = 18 * k  # chừa chỗ cho bóng đổ
     tail_h = (38 if st["tail"] == "cloud" else 18) * k
     W, H = int(bw + margin * 2), int(bh + margin * 2 + tail_h)
     x0, y0 = margin, margin + (tail_h if up else 0)
@@ -238,12 +238,15 @@ def render(text, species="cat", scale=1.0, mood="", text_scale=1.0, right=False,
     bp = {"right": right, "up": up}
 
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    # Bóng mờ phía dưới
-    sh = Image.new("L", (W, H), 0)
-    body_path(ImageDraw.Draw(sh), x0 + 2 * k, y0 + 5 * k, x1 + 2 * k, y1 + 5 * k, rad, st["tail"],
-              (tip[0] + 2 * k, tip[1] + 5 * k), 110, **bp)
-    sh = sh.filter(ImageFilter.GaussianBlur(6 * k))
-    img.paste((40, 25, 10, 255), (0, 0), sh)
+    # Bóng đổ: một lớp rộng mờ (bóng xa) + một lớp sát đậm hơn (bóng gần), lệch xuống dưới phải
+    for off, blur, alpha in (((3 * k, 8 * k), 8 * k, 120), ((1.5 * k, 3 * k), 2.5 * k, 90)):
+        sh = Image.new("L", (W, H), 0)
+        body_path(ImageDraw.Draw(sh), x0 + off[0], y0 + off[1], x1 + off[0], y1 + off[1], rad, st["tail"],
+                  (tip[0] + off[0], tip[1] + off[1]), alpha, **bp)
+        sh = sh.filter(ImageFilter.GaussianBlur(blur))
+        layer = Image.new("RGBA", (W, H), (35, 22, 10, 0))
+        layer.putalpha(sh)
+        img.alpha_composite(layer)
     # Viền ngoài, rồi thân có màu chuyển
     edge = Image.new("L", (W, H), 0)
     body_path(ImageDraw.Draw(edge), x0, y0, x1, y1, rad, st["tail"], tip, 255, **bp)
@@ -281,6 +284,16 @@ def render(text, species="cat", scale=1.0, mood="", text_scale=1.0, right=False,
     # Chữ
     ty0 = y0 + (bh - len(lines) * lh) / 2 - 2 * k
     cx = x0 + left_pad + (bw - left_pad - right_pad) / 2
+    # bóng chữ: chữ màu đậm mờ, lệch xuống 1 điểm ảnh, làm nhòe nhẹ
+    tsh = Image.new("L", (W, H), 0)
+    td = ImageDraw.Draw(tsh)
+    for i, line in enumerate(lines):
+        td.text((cx + 0.6 * k, ty0 + i * lh + lh / 2 + 1.4 * k), line, font=fnt, fill=150, anchor="mm")
+    tsh = tsh.filter(ImageFilter.GaussianBlur(1.1 * k))
+    shade = Image.new("RGBA", (W, H), rgb(st["text"])[:3] + (0,))
+    shade.putalpha(tsh.point(lambda v: v * 0.55))
+    img.alpha_composite(shade)
+    d = ImageDraw.Draw(img)
     for i, line in enumerate(lines):
         d.text((cx, ty0 + i * lh + lh / 2), line, font=fnt, fill=rgb(st["text"]), anchor="mm")
 
