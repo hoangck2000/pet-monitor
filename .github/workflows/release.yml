@@ -1,0 +1,74 @@
+# Build PetMonitor.exe trên Windows.
+# - Push tag dạng v1.2.3: build, kiểm tra tag khớp APP_VERSION trong pet_monitor/store.py,
+#   rồi tạo (hoặc cập nhật) GitHub Release kèm PetMonitor-<version>-win64.zip.
+# - Chạy tay (Actions > Build > Run workflow): chỉ build, file zip nằm ở mục Artifacts của lần chạy.
+name: Build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Đọc phiên bản
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path pet_monitor/store.py -Pattern '^APP_VERSION = "(.+)"').Matches[0].Groups[1].Value
+          if (-not $v) { throw "Không tìm thấy APP_VERSION trong pet_monitor/store.py" }
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne "v$v") {
+            throw "Tag $env:GITHUB_REF_NAME không khớp APP_VERSION $v (cần tag v$v)"
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Cài thư viện
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .venv\Scripts\python -m pip install --disable-pip-version-check pillow pystray pyinstaller
+
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Kiểm tra exe
+        shell: pwsh
+        run: |
+          $out = & dist\PetMonitor\PetMonitor.exe --check 2>&1 | Out-String
+          Write-Host $out
+          if ($out -notmatch "settings ok: True" -or $out -notmatch "typing") { throw "PetMonitor.exe --check lỗi" }
+
+      - name: Nén
+        shell: pwsh
+        run: Compress-Archive -Path dist\PetMonitor -DestinationPath "PetMonitor-${{ steps.ver.outputs.version }}-win64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PetMonitor-${{ steps.ver.outputs.version }}-win64
+          path: PetMonitor-${{ steps.ver.outputs.version }}-win64.zip
+
+      - name: Tạo / cập nhật Release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = "PetMonitor-${{ steps.ver.outputs.version }}-win64.zip"
+          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:GITHUB_REF_NAME $zip --clobber
+          } else {
+            gh release create $env:GITHUB_REF_NAME $zip --title "Pet Monitor ${{ steps.ver.outputs.version }}" --generate-notes
+          }

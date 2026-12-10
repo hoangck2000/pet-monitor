@@ -64,3 +64,12 @@ Kiểm tra môi trường, không mở cửa sổ:
 | `pet_monitor/features/` | Tính năng thêm: nhắc nghỉ, đồ chơi, thời tiết… |
 | `pet_monitor/settings_ui.py` | Cửa sổ Cài đặt |
 | `pet_monitor/i18n.py` | Tiếng Việt / English |
+
+## Phát hành bản mới
+
+1. Đổi `APP_VERSION` trong `pet_monitor/store.py`, ví dụ `"1.1.0"`, rồi commit.
+2. Tạo tag và push: `git tag -a v1.1.0 -m "Pet Monitor 1.1.0"`, rồi `git push origin v1.1.0`.
+3. GitHub Actions (`.github/workflows/release.yml`) build `PetMonitor.exe` trên Windows, kiểm tra tag khớp
+   `APP_VERSION`, rồi tạo Release kèm `PetMonitor-1.1.0-win64.zip`.
+
+Chạy tay workflow **Build** ở tab Actions để chỉ build thử; file zip nằm ở mục Artifacts.
