@@ -1,0 +1,114 @@
+Ngoài trời mưa to quá…
+Nhớ uống nước nha!
+Đứng dậy vươn vai đi!
+Có ai chơi với {name} không?
+Màn hình này rộng ghê
+Kéo {name} đi chơi đi!
+Gừ gừ~
+Thích quá đi ♥
+Nữa đi nữa đi!
+Prrr~ gãi tiếp đi
+Gừ gừ… sướng ghê
+Ở đây nè ♥
+Chuột của bạn kìa!
+Lần nữa đi!
+Chóng mặt quá…
+Bay cao ghê!
+Leo lên cao ngắm cảnh~
+Trên này gió mát ghê
+Đừng nhìn xuống… đừng nhìn xuống
+Hứ! Không cho bế đâu!
+Úi! Thả {name} xuống nhẹ thôi
+Hứ! Ném hoài, không chơi nữa!
+Bám được rồi!
+Nhảy nè!
+Hạ cánh an toàn!
+Mướp cam
+Mèo đen
+Mèo trắng
+Tam thể
+Xám xanh
+Mưa
+Vuốt ve
+Cho ăn
+Đi ngủ
+Thoát
+Mở settings.json…
+Cài đặt
+[pet-cat] tính năng {f.KEY} lỗi ở {hook}: {e!r}
+Khuya rồi đó, ngủ sớm nha
+Chào buổi sáng! {name} đây~
+Ăn trưa chưa đó?
+Chiều rồi, cố lên!
+Tối rồi, {name} ở đây với bạn
+Măm măm… cá ngon quá!
+ cài từ {src}
+đã chép {len(files)} file; bản cũ ở {backup}
+mèo cũ đã tắt
+mèo cũ chưa tắt kịp
+đã mở mèo mới
+Đã cập nhật bản mới~
+[pet-cat] bỏ qua tính năng {info.name}: {e!r}
+[pet-cat] bỏ qua {info.name}: thiếu KEY
+Ví dụ
+Một phút nữa trôi qua~
+Nhắc nghỉ ngơi
+Sau {m} phút
+Tắt
+Nhắc nghỉ
+Ừ, 10 phút nữa {name} nhắc lại nha
+Giỏi lắm! Nghỉ ngơi xong rồi, làm tiếp nào~
+Nghỉ 5 phút nha!
+bấm vào đây để hoãn 10 phút
+Phản ứng với Claude
+Ối, build hỏng rồi!
+Lỗi rồi… {name} ôm đầu luôn
+Đỏ lòm hết rồi kìa!
+Test qua hết rồi! 🎉
+Pass hết luôn~
+Claude đang hỏi bạn kìa!
+Có câu hỏi cho bạn nè!
+Việc này lâu ghê… {name} đợi cùng bạn
+Claude vẫn đang làm, uống nước đi~
+Commit rồi! Ăn mừng nào 🎉
+Lưu lại rồi, yên tâm nha!
+Nhảy vào cửa sổ Claude
+Chọn cửa sổ Claude…
+Cửa sổ Claude
+Từ khóa trong tiêu đề cửa sổ Claude:
+Về rồi nè! Trong đó vui ghê
+Nhảy ra nè~
+Chơi trong Claude xong rồi!
+Ơ, Claude kìa! Cho vào chơi với~
+Đuổi con trỏ
+Á! Gì vậy!
+Hoảng quá!
+Đừng lắc nữa mà!
+Rình… rình…
+Bắt được con trỏ nè!
+Đứng yên đó!
+Báo pin và hẹn giờ
+{m} phút
+Hủy hẹn giờ
+Hẹn giờ
+Hẹn {minutes} phút nha, {{name}} canh giờ cho!
+Ừ, tắt chuông rồi~
+Đẩy cửa sổ
+Hự… đẩy nè!
+Dịch qua chút coi~
+Cửa sổ này nằm sai chỗ rồi
+Mũ theo giờ và mùa
+Thời tiết: đặt thành phố…
+Thời tiết
+Thành phố của bạn (vd: Hà Nội, Đà Nẵng):
+Đồ chơi
+Cất đồ chơi
+Thả chuột đồ chơi
+Thả cuộn len
+Ồ! Đồ chơi kìa!
+Chuột! Chuột!
+Chơi mệt rồi… ngủ chút
+Hết hứng rồi, nằm đây thôi
+Bắt được rồi!
+Đá nè!
+Gõ phím theo bạn

@@ -1,0 +1,210 @@
+"""Ngôn ngữ: tiếng Việt (gốc trong code) và tiếng Anh.
+
+tr(text) dịch một câu tiếng Việt sang ngôn ngữ đang chọn: tra đúng câu, không có thì thử các mẫu có số
+(ví dụ "Sau 50 phút"). Câu không có bản dịch thì giữ nguyên. Lời thoại riêng từng loài nằm trong species/.
+"""
+import re
+
+LANGS = {"vi": "Tiếng Việt", "en": "English"}
+lang = "vi"
+
+
+def set_lang(code):
+    global lang
+    lang = code if code in LANGS else "vi"
+
+
+EN = {
+    # Menu chuột phải
+    "Vuốt ve": "Pet", "Cho ăn": "Feed", "Đi ngủ": "Nap", "Thoát": "Quit", "Cài đặt": "Settings",
+    "Ẩn 10 phút": "Hide for 10 min", "Thêm con vật": "Add a pet", "Bỏ con này": "Remove this pet",
+    "Thả cuộn len": "Drop a yarn ball", "Thả chuột đồ chơi": "Drop a toy mouse", "Thả bóng": "Drop a ball",
+    "Cất đồ chơi": "Put toys away", "Đồ chơi": "Toys", "Hẹn giờ": "Timer", "Hủy hẹn giờ": "Cancel timer",
+    "Nhắc nghỉ": "Break reminder", "Tắt": "Off", "Thời tiết: đặt thành phố…": "Weather: set city…",
+    "Chọn cửa sổ Claude…": "Pick Claude window…",
+    # Nhãn tính năng
+    "Nhắc nghỉ ngơi": "Break reminder", "Phản ứng với Claude": "React to Claude", "Nhảy vào cửa sổ Claude": "Jump into Claude",
+    "Đuổi con trỏ": "Chase the cursor", "Báo pin và hẹn giờ": "Battery and timer", "Đẩy cửa sổ": "Push windows",
+    "Mũ theo giờ và mùa": "Seasonal hats", "Gõ phím theo bạn": "Type along",
+    # Nhắc nghỉ
+    "Ừ, 10 phút nữa {name} nhắc lại nha": "OK, {name} will remind you in 10 min",
+    "Giỏi lắm! Nghỉ ngơi xong rồi, làm tiếp nào~": "Well done! Rested up, back to work~",
+    "Nghỉ 5 phút nha!": "Take a 5 min break!", "bấm vào đây để hoãn 10 phút": "click here to snooze 10 min",
+    # Claude
+    "Cửa sổ Claude": "Claude window", "Từ khóa trong tiêu đề cửa sổ Claude:": "Keyword in the Claude window title:",
+    "Về rồi nè! Trong đó vui ghê": "I'm back! That was fun", "Nhảy ra nè~": "Hopping out~",
+    "Chơi trong Claude xong rồi!": "Done playing in Claude!", "Ơ, Claude kìa! Cho vào chơi với~": "Ooh, Claude! Let me in~",
+    # Đuổi con trỏ
+    "Á! Gì vậy!": "Eek! What's that!", "Hoảng quá!": "So scary!", "Đừng lắc nữa mà!": "Stop shaking!",
+    "Rình… rình…": "Stalking… stalking…", "Bắt được con trỏ nè!": "Got the cursor!", "Đứng yên đó!": "Hold still!",
+    # Hẹn giờ, pin
+    "Ừ, tắt chuông rồi~": "OK, bell off~",
+    # Đẩy cửa sổ
+    "Hự… đẩy nè!": "Hnng… push!", "Dịch qua chút coi~": "Scoot over a bit~", "Cửa sổ này nằm sai chỗ rồi": "This window is in the wrong spot",
+    # Thời tiết
+    "Thời tiết": "Weather", "Thành phố của bạn (vd: Hà Nội, Đà Nẵng):": "Your city (e.g. London, Hanoi):",
+    # Đồ chơi
+    "Ồ! Đồ chơi kìa!": "Ooh! A toy!", "Chuột! Chuột!": "Mouse! Mouse!", "Chơi mệt rồi… ngủ chút": "All played out… nap time",
+    "Hết hứng rồi, nằm đây thôi": "Bored now, just lying here", "Bắt được rồi!": "Caught it!", "Đá nè!": "Kick!",
+    "Hehe~": "Hehe~", "Bóng! Bóng!": "Ball! Ball!", "Tha về cho bạn nè!": "Brought it back for you!",
+    # Lời chào
+    "Khuya rồi đó, ngủ sớm nha": "It's late, get some sleep", "Chào buổi sáng! {name} đây~": "Good morning! {name} here~",
+    "Ăn trưa chưa đó?": "Had lunch yet?", "Chiều rồi, cố lên!": "Afternoon already, keep going!",
+    "Tối rồi, {name} ở đây với bạn": "Evening now, {name} is here with you", "Đã cập nhật bản mới~": "Updated to the new version~",
+    # Tương tác
+    "{name} ơi, chơi đuổi bắt không?": "{name}, wanna play tag?", "Đuổi theo nè!": "Catch me!",
+    "Ngủ chung cho ấm~": "Napping together~", "Chào bạn mới!": "Hi new friend!",
+    "Cỡ thế này được chưa?": "Is this size OK?",
+    "Số phút khác…": "Other minutes…", "Đặt tên…": "Rename…", "Đặt tên": "Rename", "Tên mới:": "New name:",
+    "Từ giờ gọi mình là {name} nha!": "Call me {name} from now on!",
+}
+PATTERNS = [
+    (r"^Sau (\d+) phút$", "After {0} min"),
+    (r"^(\d+) phút$", "{0} min"),
+    (r"^(\d+) phút \(Pomodoro\)$", "{0} min (Pomodoro)"),
+    (r"^Hẹn (\d+) phút nha, (.+) canh giờ cho!$", "Timer set for {0} min, {1} is keeping watch!"),
+    (r"^Reng reng! Hết (\d+) phút rồi!$", "Ring ring! {0} min are up!"),
+    (r"^Pin còn (\d+)% thôi, cắm sạc đi nè!$", "Only {0}% battery left, plug in!"),
+]
+_compiled = [(re.compile(p), t) for p, t in PATTERNS]
+
+
+def tr(text):
+    if lang == "vi" or not text:
+        return text
+    hit = EN.get(text)
+    if hit is not None:
+        return hit
+    for rx, tmpl in _compiled:
+        m = rx.match(text)
+        if m:
+            return tmpl.format(*m.groups())
+    return text
+
+
+# --- Chữ của cửa sổ Cài đặt và khay hệ thống ---
+UI = {
+    "vi": {
+        "title": "Pet Monitor - Cài đặt", "general": "Chung", "pets": "Thú cưng", "behavior": "Hành vi", "fun": "Vui chơi",
+        "reminders": "Nhắc nhở", "claude": "Claude và thời tiết", "language": "Ngôn ngữ", "fps": "Khung hình mỗi giây (FPS)",
+        "show_fps": "Hiện số FPS", "battery_saver": "Chạy pin thì giảm còn 30 FPS", "autostart": "Tự chạy cùng Windows",
+        "interact": "Các con vật chơi với nhau", "interact_min": "Khi có ít nhất (con)", "scale": "Kích thước", "bubble_scale": "Cỡ bong bóng thoại", "text_scale": "Cỡ chữ trong bong bóng",
+        "species": "Loài", "name": "Tên", "skin": "Bộ lông", "babies": "Con non", "remove": "Bỏ", "add": "Thêm con vật",
+        "max_pets": "Tối đa 4 con", "main_pet": "nối với Claude",
+        "climb_walls": "Leo tường và trần (mèo)", "climb_windows": "Nhảy lên / leo mép cửa sổ", "throw": "Cho ném",
+        "cursor_chase": "Đuổi con trỏ", "typing": "Gõ phím theo bạn", "push_windows": "Đẩy cửa sổ (có thể gây phiền)",
+        "idle_chat": "Nói vu vơ", "effects": "Hiệu ứng (tim, sao, bụi)", "toys": "Đồ chơi", "seasons": "Mũ theo giờ và mùa",
+        "break_reminder": "Nhắc nghỉ ngơi", "break_minutes": "Nhắc sau (phút)", "notify": "Báo pin yếu và hẹn giờ",
+        "claude_events": "Phản ứng với việc Claude làm", "claude_sync": "Nhảy vào cửa sổ Claude",
+        "claude_title": "Từ khóa tên cửa sổ Claude", "weather": "Thời tiết (cần mạng, Open-Meteo)", "weather_city": "Thành phố",
+        "reset": "Khôi phục mặc định", "close": "Đóng", "saved": "Đã lưu", "version": "Phiên bản",
+        "tray_show": "Hiện / Ẩn", "tray_pause": "Tạm dừng 30 phút", "tray_settings": "Cài đặt…", "tray_quit": "Thoát",
+    },
+    "en": {
+        "title": "Pet Monitor - Settings", "general": "General", "pets": "Pets", "behavior": "Behavior", "fun": "Fun",
+        "reminders": "Reminders", "claude": "Claude & weather", "language": "Language", "fps": "Frames per second (FPS)",
+        "show_fps": "Show FPS counter", "battery_saver": "Drop to 30 FPS on battery", "autostart": "Start with Windows",
+        "interact": "Pets play with each other", "interact_min": "When there are at least (pets)", "scale": "Size", "bubble_scale": "Speech bubble size", "text_scale": "Bubble text size",
+        "species": "Species", "name": "Name", "skin": "Coat", "babies": "Babies", "remove": "Remove", "add": "Add a pet",
+        "max_pets": "Up to 4 pets", "main_pet": "linked to Claude",
+        "climb_walls": "Climb walls and ceiling (cat)", "climb_windows": "Jump onto / climb window edges", "throw": "Allow throwing",
+        "cursor_chase": "Chase the cursor", "typing": "Type along with you", "push_windows": "Push windows (can be annoying)",
+        "idle_chat": "Idle chatter", "effects": "Effects (hearts, stars, dust)", "toys": "Toys", "seasons": "Seasonal hats",
+        "break_reminder": "Break reminder", "break_minutes": "Remind after (min)", "notify": "Low battery and timer",
+        "claude_events": "React to what Claude does", "claude_sync": "Jump into the Claude window",
+        "claude_title": "Claude window title keyword", "weather": "Weather (needs internet, Open-Meteo)", "weather_city": "City",
+        "reset": "Reset to defaults", "close": "Close", "saved": "Saved", "version": "Version",
+        "tray_show": "Show / Hide", "tray_pause": "Pause 30 min", "tray_settings": "Settings…", "tray_quit": "Quit",
+    },
+}
+
+
+def ui(key):
+    return UI.get(lang, UI["vi"]).get(key, UI["vi"].get(key, key))
+
+
+def translate_menu(menu):
+    """Dịch nhãn menu (đệ quy) theo ngôn ngữ đang chọn; nhớ nhãn gốc để đổi qua lại được."""
+    import tkinter as tk
+    orig = getattr(menu, "_orig_labels", {})
+    try:
+        end = menu.index("end")
+    except tk.TclError:
+        return
+    if end is None:
+        return
+    for i in range(end + 1):
+        kind = menu.type(i)
+        if kind in ("separator", "tearoff"):
+            continue
+        label = menu.entrycget(i, "label")
+        base = orig.get(i, label)
+        orig[i] = base
+        menu.entryconfigure(i, label=tr(base))
+        if kind == "cascade":
+            sub = menu.nametowidget(menu.entrycget(i, "menu"))
+            translate_menu(sub)
+    menu._orig_labels = orig
+
+
+# --- Chữ thêm cho cửa sổ Cài đặt kiểu mới (phụ đề trang, tên thẻ, dòng giải thích dưới mỗi mục) ---
+UI["vi"].update({
+    "settings_word": "Cài đặt", "data_folder": "Mở thư mục dữ liệu",
+    "sub_general": "Ngôn ngữ, kích thước, hiệu năng và khởi động",
+    "sub_pets": "Tối đa 4 con. Bấm vào tên để đổi. Con có dấu ★ nối với Claude",
+    "sub_behavior": "Các con vật được phép làm gì trên màn hình",
+    "sub_fun": "Lời nói, hiệu ứng và đồ chơi",
+    "sub_reminders": "Nhắc bạn nghỉ ngơi, báo pin và hẹn giờ",
+    "sub_claude": "Phản ứng theo việc Claude làm, và thời tiết nơi bạn ở",
+    "c_display": "Hiển thị", "c_perf": "Hiệu năng", "c_together": "Chơi cùng nhau", "c_system": "Hệ thống",
+    "c_weather": "Thời tiết",
+    "language": "Ngôn ngữ", "scale": "Kích thước con vật", "fps": "Số khung hình mỗi giây",
+    "h_bubble_scale": "Kéo để xem thử ngay trên con chính", "h_text_scale": "Chỉ đổi chữ, khung tự giãn theo",
+    "h_fps": "Cao thì mượt hơn, tốn máy hơn một chút", "h_battery_saver": "Đỡ hao pin laptop",
+    "h_show_fps": "Ô nhỏ ở góc trên trái màn hình",
+    "h_interact": "Đuổi bắt, đánh hơi, hót, ngủ chung…", "h_autostart": "Mở Pet Monitor khi bật máy",
+    "climb_walls": "Leo tường và trần", "h_climb_walls": "Chỉ mèo leo được",
+    "climb_windows": "Nhảy lên mép cửa sổ", "h_climb_windows": "Đứng hoặc đậu trên thanh tiêu đề cửa sổ",
+    "throw": "Cho cầm ném", "h_throw": "Kéo rồi thả nhanh để ném; ném nhiều quá sẽ dỗi",
+    "h_cursor_chase": "Rình và vồ con trỏ chuột khi rảnh", "h_typing": "Ngồi gõ phím khi bạn đang gõ",
+    "push_windows": "Đẩy cửa sổ", "h_push_windows": "Thỉnh thoảng đẩy nhẹ cửa sổ. Có thể gây phiền",
+    "h_idle_chat": "Thỉnh thoảng nói một câu vu vơ", "h_effects": "Tim, sao, bụi khi vuốt ve, chạy, nhảy",
+    "h_toys": "Thả len, bóng, chuột đồ chơi từ menu chuột phải", "h_seasons": "Mũ Noel, Tết, sinh nhật…",
+    "h_break_reminder": "Nhắc đứng dậy vươn vai khi bạn ngồi lâu", "break_minutes": "Nhắc sau (phút)",
+    "h_notify": "Báo khi pin yếu, chuông khi hết giờ hẹn", "minutes": "phút",
+    "h_break_minutes": "Gõ số phút (5–240) hoặc bấm − / +",
+    "h_claude_events": "Vui khi test qua, lo khi build lỗi, hỏi khi Claude chờ bạn",
+    "h_claude_sync": "Thỉnh thoảng nhảy vào cửa sổ Claude chơi", "h_claude_title": "Để nhận ra cửa sổ Claude",
+    "weather": "Thời tiết", "h_weather": "Mưa thì che ô, nóng thì quạt (cần mạng, Open-Meteo)",
+    "weather_city": "Thành phố",
+})
+UI["en"].update({
+    "settings_word": "Settings", "data_folder": "Open data folder",
+    "sub_general": "Language, size, performance and startup",
+    "sub_pets": "Up to 4 pets. Click a name to rename. The ★ pet is linked to Claude",
+    "sub_behavior": "What your pets may do on the screen",
+    "sub_fun": "Chatter, effects and toys",
+    "sub_reminders": "Break reminders, battery alerts and timers",
+    "sub_claude": "React to what Claude does, and your local weather",
+    "c_display": "Display", "c_perf": "Performance", "c_together": "Playing together", "c_system": "System",
+    "c_weather": "Weather",
+    "language": "Language", "scale": "Pet size", "fps": "Frames per second",
+    "h_bubble_scale": "Drag to preview it on the main pet", "h_text_scale": "Text only, the bubble grows to fit",
+    "h_fps": "Higher is smoother, uses a little more CPU", "h_battery_saver": "Saves laptop battery",
+    "h_show_fps": "Small badge in the top-left corner",
+    "h_interact": "Chasing, sniffing, singing, napping together…", "h_autostart": "Open Pet Monitor when you sign in",
+    "climb_walls": "Climb walls and ceiling", "h_climb_walls": "Cats only",
+    "climb_windows": "Jump onto window edges", "h_climb_windows": "Stand or perch on window title bars",
+    "throw": "Allow throwing", "h_throw": "Drag and release fast to throw; too much and they sulk",
+    "h_cursor_chase": "Stalk and pounce on the mouse cursor", "h_typing": "Type along while you type",
+    "push_windows": "Push windows", "h_push_windows": "Nudges windows now and then. Can be annoying",
+    "h_idle_chat": "Says something random now and then", "h_effects": "Hearts, stars and dust",
+    "h_toys": "Drop yarn, balls and toy mice from the right-click menu", "h_seasons": "Christmas, New Year, birthday hats…",
+    "h_break_reminder": "Reminds you to stretch after sitting a while", "break_minutes": "Remind after (min)",
+    "h_notify": "Low battery alerts and timer bells", "minutes": "min",
+    "h_break_minutes": "Type minutes (5–240) or use − / +",
+    "h_claude_events": "Cheers when tests pass, worries when builds fail, asks when Claude waits",
+    "h_claude_sync": "Sometimes hops into the Claude window to play", "h_claude_title": "Used to find the Claude window",
+    "weather": "Weather", "h_weather": "Umbrella in rain, fan in heat (needs internet, Open-Meteo)",
+    "weather_city": "City",
+})

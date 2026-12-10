@@ -1,0 +1,8 @@
+# Môi trường và file sinh ra khi build
+.venv/
+build/
+dist/
+__pycache__/
+*.pyc
+*.spec
+*.zip
