@@ -9,7 +9,6 @@ import ctypes
 import random
 import time
 import tkinter as tk
-from tkinter import simpledialog
 
 from i18n import tr
 
@@ -50,8 +49,9 @@ def setup(cat):
 
 
 def ask_title(cat):
-    word = simpledialog.askstring(tr("Cửa sổ Claude"), tr("Từ khóa trong tiêu đề cửa sổ Claude:"), parent=cat.root,
-                                  initialvalue=cat.opt("claude_title") or "Claude")
+    import dialogs
+    word = dialogs.ask_text(cat.stage.root, tr("Cửa sổ Claude"), tr("Từ khóa trong tiêu đề cửa sổ Claude:"),
+                            cat.opt("claude_title") or "Claude")
     if word and word.strip():
         cat.settings.set("claude_title", word.strip())
 

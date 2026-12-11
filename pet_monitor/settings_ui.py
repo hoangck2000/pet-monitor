@@ -27,7 +27,7 @@ CARD = "#ffffff"
 BORDER = "#e8dccb"
 DIVIDER = "#f3ece1"
 INK = "#4a3a2c"
-MUTED = "#9b8b79"
+MUTED = "#7f6e5c"  # đủ tương phản trên nền trắng (≈5:1)
 ACCENT = "#e07b4f"
 ACCENT_DARK = "#c8653b"
 ACCENT_SOFT = "#fbe6d8"
@@ -37,6 +37,8 @@ FONT = "Segoe UI"
 SEMI = "Segoe UI Semibold"
 
 PAGES = ["general", "pets", "behavior", "fun", "reminders", "claude"]
+# Cài đặt chỉnh riêng được cho từng con (Thú cưng > Tùy chỉnh riêng)
+PET_OPTIONS = ("climb_walls", "climb_windows", "cursor_chase", "typing", "push_windows", "idle_chat", "effects")
 
 
 # ---------- icon menu (vẽ PIL, phóng 4 lần rồi thu nhỏ cho mịn) ----------
@@ -83,6 +85,18 @@ def mix(a, b, t):
     return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(pa, pb))
 
 
+# ---------- bàn phím ----------
+RING = 2  # độ dày viền focus (cam) quanh điều khiển đang chọn bằng Tab
+def keyable(w, keys, ring_bg=None):
+    """Cho widget nhận focus bằng Tab: viền cam khi đang focus, xử lý phím (dict chuỗi phím -> hàm)."""
+    w.configure(takefocus=1, highlightcolor=ACCENT)
+    if ring_bg is not None:
+        w.configure(highlightthickness=RING, highlightbackground=ring_bg)
+    for seq, fn in keys.items():
+        w.bind(seq, lambda _e, fn=fn: (fn(), "break")[1])
+    return w
+
+
 # ---------- điều khiển tự vẽ ----------
 class Toggle(tk.Canvas):
     """Công tắc gạt: bấm để bật / tắt, có hiệu ứng trượt."""
@@ -92,6 +106,8 @@ class Toggle(tk.Canvas):
         super().__init__(parent, width=self.W, height=self.H, bg=parent["bg"], highlightthickness=0, cursor="hand2")
         self.value, self.command, self.pos = bool(value), command, 1.0 if value else 0.0
         self.bind("<Button-1>", self.flip)
+        keyable(self, {"<space>": self.flip, "<Return>": self.flip}, parent["bg"])
+        self.configure(width=self.W + 2 * RING, height=self.H + 2 * RING)  # chừa chỗ cho viền focus
         self.draw()
 
     def flip(self, _e=None):
@@ -119,6 +135,7 @@ class Toggle(tk.Canvas):
         x = m + (W - H) * p
         self.create_oval(x + 1, m + 1.5, x + H - 2 * m + 1, H - m + 1.5, fill=mix(col, "#000000", 0.18), width=0)
         self.create_oval(x, m, x + H - 2 * m, H - m, fill="#ffffff", width=0)
+        self.move("all", RING, RING)
 
 
 class Slider(tk.Canvas):
@@ -132,11 +149,22 @@ class Slider(tk.Canvas):
         self.bind("<Button-1>", self.drag)
         self.bind("<B1-Motion>", self.drag)
         self.bind("<ButtonRelease-1>", lambda _e: self.on_release(self.value))
+        keyable(self, {"<Left>": lambda: self.nudge(-1), "<Right>": lambda: self.nudge(1),
+                       "<Down>": lambda: self.nudge(-1), "<Up>": lambda: self.nudge(1)}, parent["bg"])
+        self.configure(width=self.W + 2 * RING, height=self.H + 2 * RING)
         self.draw()
+
+    def nudge(self, sign):
+        v = round(min(self.hi, max(self.lo, self.value + sign * 0.05)), 2)
+        if abs(v - self.value) > 1e-6:
+            self.value = v
+            self.draw()
+            self.on_move(v)
+            self.on_release(v)
 
     def drag(self, e):
         pad = 10 * self.k
-        f = min(1.0, max(0.0, (e.x - pad) / (self.W - 2 * pad)))
+        f = min(1.0, max(0.0, (e.x - RING - pad) / (self.W - 2 * pad)))
         v = round((self.lo + f * (self.hi - self.lo)) / 0.05) * 0.05
         if abs(v - self.value) > 1e-6:
             self.value = round(v, 2)
@@ -152,6 +180,7 @@ class Slider(tk.Canvas):
         r = 8 * k
         self.create_oval(x - r, y - r + 1, x + r, y + r + 1, fill="#e2d3c0", width=0)
         self.create_oval(x - r, y - r, x + r, y + r, fill="#ffffff", outline=ACCENT, width=round(2 * k))
+        self.move("all", RING, RING)
 
 
 class Segmented(tk.Frame):
@@ -165,7 +194,13 @@ class Segmented(tk.Frame):
             lb.pack(side="left", padx=(0, 1) if n < len(options) - 1 else 0)
             lb.bind("<Button-1>", lambda _e, v=val: self.pick(v))
             self.items[val] = lb
+        keyable(self, {"<Left>": lambda: self.step(-1), "<Right>": lambda: self.step(1)}, parent["bg"])
         self.paint()
+
+    def step(self, d):
+        keys = list(self.items)
+        i = keys.index(self.value) if self.value in keys else 0
+        self.pick(keys[max(0, min(len(keys) - 1, i + d))])
 
     def pick(self, v):
         if v == self.value:
@@ -189,6 +224,7 @@ class Dropdown(tk.Label):
                          cursor="hand2", highlightthickness=1, highlightbackground=BORDER)
         self.set(value)
         self.bind("<Button-1>", self.open)
+        keyable(self, {"<space>": self.open, "<Return>": self.open, "<Down>": self.open})
         self.bind("<Enter>", lambda _e: self.configure(highlightbackground=ACCENT))
         self.bind("<Leave>", lambda _e: self.configure(highlightbackground=BORDER))
 
@@ -197,7 +233,7 @@ class Dropdown(tk.Label):
         label = next((lb for v, lb in self.options if v == value), str(value))
         self.configure(text=f"{label}   ▾")
 
-    def open(self, _e):
+    def open(self, _e=None):
         m = tk.Menu(self, tearoff=0, font=(FONT, 9), bg=CARD, fg=INK, activebackground=ACCENT_SOFT,
                     activeforeground=INK, bd=0)
         for v, lb in self.options:
@@ -220,6 +256,9 @@ class Stepper(tk.Frame):
         self.label = tk.Label(self, text=str(self.value), bg=CARD, fg=INK, font=(SEMI, 9), width=3, pady=3)
         self.label.pack(side="left", padx=1)
         self.plus = self.button("+", 1)
+        keyable(self, {"<Left>": lambda: self.change(-1), "<Down>": lambda: self.change(-1), "<minus>": lambda: self.change(-1),
+                       "<Right>": lambda: self.change(1), "<Up>": lambda: self.change(1), "<plus>": lambda: self.change(1)},
+                parent["bg"])
         self.paint()
 
     def button(self, text, step):
@@ -302,6 +341,7 @@ class Button(tk.Label):
         if image is not None:
             self.configure(image=image)
         self.bind("<Button-1>", lambda _e: self.enabled and self.command())
+        keyable(self, {"<space>": lambda: self.enabled and self.command(), "<Return>": lambda: self.enabled and self.command()})
         self.bind("<Enter>", lambda _e: self.paint(True))
         self.bind("<Leave>", lambda _e: self.paint(False))
         self.paint(False)
@@ -313,7 +353,7 @@ class Button(tk.Label):
 
     def paint(self, hover):
         if not self.enabled:
-            self.configure(bg=DIVIDER, fg=MUTED, highlightbackground=BORDER)
+            self.configure(bg=DIVIDER, fg=MUTED, highlightbackground=BORDER, takefocus=0)
         elif self.kind == "primary":
             col = ACCENT_DARK if hover else ACCENT
             self.configure(bg=col, fg="#ffffff", highlightbackground=col)
@@ -326,40 +366,10 @@ class Button(tk.Label):
 # ---------- hộp thoại chào mừng (lần mở đầu tiên) ----------
 def ask_autostart(stage, answer):
     """Hỏi có tự mở Pet Monitor cùng Windows không. Đóng hộp thoại = Không."""
-    k = max(1.0, stage.s)
-    w = tk.Toplevel(stage.root)
-    w.title("Pet Monitor")
-    w.configure(bg=CARD)
-    w.resizable(False, False)
-    w.attributes("-topmost", True)
-    done = []
-
-    def reply(yes):
-        if not done:
-            done.append(yes)
-            answer(yes)
-        w.destroy()
-    w.protocol("WM_DELETE_WINDOW", lambda: reply(False))
-    body = tk.Frame(w, bg=CARD, padx=round(26 * k), pady=round(22 * k))
-    body.pack(fill="both", expand=True)
-    w.logo = ImageTk.PhotoImage(pet_icon(round(56 * k)), master=w)
-    tk.Label(body, image=w.logo, bg=CARD).pack(side="left", anchor="n", padx=(0, round(16 * k)))
-    col = tk.Frame(body, bg=CARD)
-    col.pack(side="left", fill="both")
-    tk.Label(col, text=ui("welcome"), bg=CARD, fg=INK, font=(SEMI, 14)).pack(anchor="w")
-    tk.Label(col, text=ui("welcome_ask"), bg=CARD, fg=INK, font=(FONT, 10), justify="left",
-             wraplength=round(330 * k)).pack(anchor="w", pady=(round(6 * k), 0))
-    tk.Label(col, text=ui("welcome_hint"), bg=CARD, fg=MUTED, font=(FONT, 9), justify="left",
-             wraplength=round(330 * k)).pack(anchor="w", pady=(round(4 * k), round(16 * k)))
-    bar = tk.Frame(col, bg=CARD)
-    bar.pack(anchor="e")
-    Button(bar, ui("welcome_no"), lambda: reply(False)).pack(side="left", padx=(0, round(8 * k)))
-    Button(bar, ui("welcome_yes"), lambda: reply(True), "primary").pack(side="left")
-    w.update_idletasks()
-    sw, sh = w.winfo_screenwidth(), w.winfo_screenheight()
-    w.geometry(f"+{(sw - w.winfo_width()) // 2}+{(sh - w.winfo_height()) // 3}")
-    w.focus_force()
-    return w
+    import dialogs
+    return dialogs.show(stage.root, "Pet Monitor", ui("welcome"), ui("welcome_ask"), ui("welcome_hint"),
+                        [(ui("welcome_no"), False, "ghost"), (ui("welcome_yes"), True, "primary")],
+                        on_done=lambda value, _text: answer(bool(value)))
 
 
 # ---------- cửa sổ ----------
@@ -378,6 +388,8 @@ class SettingsWindow:
         self.win.minsize(round(700 * self.k), round(480 * self.k))
         self.win.protocol("WM_DELETE_WINDOW", self.close)
         self.win.bind("<MouseWheel>", self.wheel)
+        self.win.bind("<FocusIn>", self.ensure_visible, add="+")
+        self.win.bind("<Escape>", lambda _e: self.close())
         self.set_icon()
         self.win.attributes("-topmost", True)
         self.win.after(400, lambda: self.alive() and self.win.attributes("-topmost", False))
@@ -472,6 +484,8 @@ class SettingsWindow:
                 w.bind("<Button-1>", lambda _e, k=key: self.show_page(k))
                 w.bind("<Enter>", lambda _e, k=key: self.hover_nav(k, True))
                 w.bind("<Leave>", lambda _e, k=key: self.hover_nav(k, False))
+            keyable(item, {"<Return>": lambda k=key: self.show_page(k), "<space>": lambda k=key: self.show_page(k),
+                           "<Down>": lambda k=key: self.nav_move(k, 1), "<Up>": lambda k=key: self.nav_move(k, -1)}, SIDE)
             self.nav[key] = (item, bar, ic, tx)
         bottom = tk.Frame(side, bg=SIDE, padx=self.S(18), pady=self.S(16))
         bottom.pack(side="bottom", fill="x")
@@ -479,10 +493,12 @@ class SettingsWindow:
                         cursor="hand2")
         link.pack(anchor="w")
         link.bind("<Button-1>", lambda _e: os.startfile(str(HOME_DIR)))
+        keyable(link, {"<Return>": lambda: os.startfile(str(HOME_DIR))}, SIDE)
         logl = tk.Label(bottom, text=ui("error_log"), bg=SIDE, fg=ACCENT_DARK, font=(FONT, 9, "underline"), cursor="hand2")
         logl.pack(anchor="w", pady=(2, 0))
         logl.bind("<Button-1>", lambda _e: os.startfile(str(LOG_FILE if LOG_FILE.exists() else LOG_DIR)))
-        tk.Label(bottom, text=f"{ui('version')} {VERSION}", bg=SIDE, fg=MUTED, font=(FONT, 8)).pack(anchor="w", pady=(4, 0))
+        keyable(logl, {"<Return>": lambda: os.startfile(str(LOG_FILE if LOG_FILE.exists() else LOG_DIR))}, SIDE)
+        tk.Label(bottom, text=f"{ui('version')} {VERSION}", bg=SIDE, fg=MUTED, font=(FONT, 9)).pack(anchor="w", pady=(4, 0))
 
     def paint_nav(self):
         for key, (item, bar, ic, tx) in self.nav.items():
@@ -490,6 +506,7 @@ class SettingsWindow:
             bg = CARD if on else SIDE
             for w in (item, ic, tx):
                 w.configure(bg=bg)
+            item.configure(highlightbackground=bg)
             bar.configure(bg=ACCENT if on else bg)
             tx.configure(font=(SEMI if on else FONT, 10), fg=INK if on else "#6f5f50")
 
@@ -499,6 +516,27 @@ class SettingsWindow:
         bg = HOVER if inside else SIDE
         for w in self.nav[key]:
             w.configure(bg=bg)
+
+    def nav_move(self, key, d):
+        i = max(0, min(len(PAGES) - 1, PAGES.index(key) + d))
+        self.nav[PAGES[i]][0].focus_set()
+
+    def ensure_visible(self, e):
+        """Tab tới một ô nằm ngoài vùng nhìn thấy: cuộn tới ô đó."""
+        w = e.widget
+        try:
+            if not isinstance(w, tk.Misc) or not str(w).startswith(str(self.content) + "."):
+                return
+            y = w.winfo_rooty() - self.content.winfo_rooty()
+            h, ch, total = w.winfo_height(), self.canvas.winfo_height(), max(1, self.content.winfo_height())
+            top = self.canvas.canvasy(0)
+            pad = self.S(24)
+            if y < top:
+                self.canvas.yview_moveto(max(0, y - pad) / total)
+            elif y + h > top + ch:
+                self.canvas.yview_moveto((y + h - ch + pad) / total)
+        except (tk.TclError, AttributeError):
+            pass
 
     def nav_text(self, key):
         return self.nav[key][3].cget("text")
@@ -536,7 +574,7 @@ class SettingsWindow:
 
     def card(self, title=None):
         if title:
-            tk.Label(self.content, text=title.upper(), bg=BG, fg=MUTED, font=(SEMI, 8)).pack(
+            tk.Label(self.content, text=title.upper(), bg=BG, fg=MUTED, font=(SEMI, 9)).pack(
                 anchor="w", pady=(self.S(10), self.S(5)))
         c = tk.Frame(self.content, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
         c.pack(fill="x", pady=(0, self.S(6)))
@@ -558,7 +596,7 @@ class SettingsWindow:
         tk.Label(left, text=ui(name), bg=CARD, fg=INK, font=(FONT, 10), anchor="w").pack(anchor="w")
         h = ui("h_" + name)
         if h != "h_" + name:
-            tk.Label(left, text=h, bg=CARD, fg=MUTED, font=(FONT, 8), anchor="w", justify="left",
+            tk.Label(left, text=h, bg=CARD, fg=MUTED, font=(FONT, 9), anchor="w", justify="left",
                      wraplength=self.S(320)).pack(anchor="w")
         return right
 
@@ -598,11 +636,41 @@ class SettingsWindow:
     def reset_page(self):
         groups = {"general": ["general"], "behavior": ["behavior"], "fun": ["fun"], "reminders": ["reminders"],
                   "claude": ["claude", "weather"]}.get(self.page, [])
+        if not groups:
+            return
+        import dialogs
+        if not dialogs.confirm(self.win, ui("reset_q"), ui("reset_msg").replace("{page}", ui(self.page)),
+                               ui("reset_yes"), danger=True):
+            return
+        before = {g: copy.deepcopy(self.settings.values[g]) for g in groups}
+        if self.page == "general":  # giữ lựa chọn tự chạy và câu hỏi đã trả lời
+            keep = {k: before["general"].get(k) for k in ("autostart", "autostart_asked")}
         for g in groups:
             self.settings.reset_group(g)
-        if groups:
-            self.saved()
+        if self.page == "general":
+            self.settings.values["general"].update(keep)
+            self.settings.save()
+        self.show_page(self.page)
+        self.offer_undo(before)
+
+    def offer_undo(self, before):
+        """Sau khi khôi phục: hiện nút Hoàn tác ở chân cửa sổ trong 10 giây."""
+        self.status.configure(text="✓  " + ui("reset_done"))
+        link = tk.Label(self.status.master, text=ui("undo"), bg=BG, fg=ACCENT_DARK, font=(SEMI, 9, "underline"),
+                        cursor="hand2")
+        link.pack(side="left", padx=(self.S(8), 0))
+
+        def undo():
+            for g, vals in before.items():
+                self.settings.values[g] = vals
+            self.settings.save()
+            self.settings.notify()
+            link.destroy()
             self.show_page(self.page)
+            self.saved()
+        link.bind("<Button-1>", lambda _e: undo())
+        keyable(link, {"<Return>": undo}, BG)
+        self.win.after(10000, lambda: self.alive() and link.winfo_exists() and (link.destroy(), self.status.configure(text="")))
 
     # ---------- các trang ----------
     def page_general(self):
@@ -621,6 +689,7 @@ class SettingsWindow:
                 lambda v: self.set("general.interact_min", v)).pack()
         c = self.card(ui("c_system"))
         self.toggle(c, "general.hide_fullscreen")
+        self.toggle(c, "general.update_check")
         self.toggle(c, "general.autostart")
 
     def page_behavior(self):
@@ -642,6 +711,7 @@ class SettingsWindow:
 
     def page_claude(self):
         c = self.card("Claude")
+        self.claude_hook_row(c)
         self.toggle(c, "claude.claude_events")
         self.toggle(c, "claude.claude_sync")
         self.entry(c, "claude.claude_title")
@@ -649,15 +719,43 @@ class SettingsWindow:
         self.toggle(c, "weather.weather")
         self.entry(c, "weather.weather_city")
 
+    def claude_hook_row(self, card):
+        """Cài / gỡ hook Claude Code (sửa ~/.claude/settings.json, có bản sao lưu)."""
+        import claude_hook
+        right = self.row(card, "claude.claude_hook")
+        on = claude_hook.installed()
+
+        def flip():
+            try:
+                steps = claude_hook.setup(remove=on)
+            except OSError as e:
+                self.status.configure(text="✗  " + str(e)[:60])
+                return
+            if steps and steps[0][0] == "lỗi":
+                self.status.configure(text="✗  " + steps[0][1][:60])
+                return
+            self.show_page("claude")
+            self.status.configure(text="✓  " + ui("hook_removed" if on else "hook_added"))
+        tk.Label(right, text="✓ " + ui("hook_on") if on else "", bg=CARD, fg="#5f8a5a",
+                 font=(SEMI, 9)).pack(side="left", padx=(0, self.S(10)))
+        Button(right, ui("hook_remove") if on else ui("hook_add"), flip, "ghost" if on else "primary").pack(side="left")
+
     def page_pets(self):
+        """Mỗi con một thẻ: ảnh, tên, ★ con chính (nối Claude), lên / xuống, Bỏ; loài, bộ lông, con non;
+        "Tùy chỉnh riêng" mở các công tắc riêng cho con đó (Theo chung / Bật / Tắt)."""
         pets = copy.deepcopy(self.settings.values["pets"])
         lang = i18n.lang
+        self.open_over = getattr(self, "open_over", set())
 
         def save(rebuild=False):
             self.settings.set_pets(pets)
             self.saved()
             if rebuild:
                 self.show_page("pets")
+
+        def move(i, j):
+            pets.insert(j, pets.pop(i))
+            save(rebuild=True)
 
         for i, cfg in enumerate(pets):
             sp = species.get(cfg["species"])
@@ -667,7 +765,7 @@ class SettingsWindow:
             r = tk.Frame(c, bg=CARD, padx=self.S(14), pady=self.S(12))
             r.pack(fill="x")
             pic = tk.Frame(r, bg="#f6eee2", width=self.S(64), height=self.S(64))
-            pic.pack(side="left")
+            pic.pack(side="left", anchor="n")
             pic.pack_propagate(False)
             tk.Label(pic, image=self.img(pet_icon(self.S(56), sp.KEY, pal=skin[1], bg=False)),
                      bg="#f6eee2").pack(expand=True)
@@ -675,13 +773,8 @@ class SettingsWindow:
             mid.pack(side="left", fill="x", expand=True)
             top = tk.Frame(mid, bg=CARD)
             top.pack(fill="x", anchor="w")
-            if not cfg.get("claude"):  # nút Xóa nằm cùng hàng tên để hàng dưới đủ chỗ cho ô số con non
-                def on_remove(i=i):
-                    del pets[i]
-                    save(rebuild=True)
-                Button(top, ui("remove"), on_remove, "danger").pack(side="right")
             nv = tk.StringVar(master=self.win, value=cfg["name"])
-            e = tk.Entry(top, textvariable=nv, width=16, font=(SEMI, 11), relief="flat", bg=CARD, fg=INK,
+            e = tk.Entry(top, textvariable=nv, width=14, font=(SEMI, 11), relief="flat", bg=CARD, fg=INK,
                          insertbackground=INK, highlightthickness=1, highlightbackground=BORDER, highlightcolor=ACCENT)
             e.pack(side="left", ipady=self.S(2))
             pen = tk.Label(top, text="✎", bg=CARD, fg=MUTED, font=(FONT, 11), cursor="hand2")
@@ -695,8 +788,25 @@ class SettingsWindow:
                     save()
             e.bind("<FocusOut>", on_name)
             e.bind("<Return>", on_name)
+            # bên phải hàng tên: ↑ ↓ đổi thứ tự, Bỏ (con chính không bỏ được)
+            if len(pets) > 1:
+                if not cfg.get("claude"):
+                    def on_remove(i=i):
+                        del pets[i]
+                        save(rebuild=True)
+                    Button(top, ui("remove"), on_remove, "danger").pack(side="right", padx=(self.S(6), 0))
+                dn = Button(top, "↓", lambda i=i: move(i, i + 1))
+                dn.configure(padx=8, font=("Segoe UI Symbol", 9))
+                dn.pack(side="right")
+                up = Button(top, "↑", lambda i=i: move(i, i - 1))
+                up.configure(padx=8, font=("Segoe UI Symbol", 9))
+                up.pack(side="right", padx=(0, self.S(4)))
+                if i == len(pets) - 1:
+                    dn.disable()
+                if i == 0:
+                    up.disable()
             if cfg.get("claude"):
-                tk.Label(top, text="★ " + ui("main_pet"), bg=ACCENT_SOFT, fg=ACCENT_DARK, font=(SEMI, 8),
+                tk.Label(top, text="★ " + ui("main_pet"), bg=ACCENT_SOFT, fg=ACCENT_DARK, font=(SEMI, 9),
                          padx=self.S(8), pady=self.S(2)).pack(side="left", padx=self.S(8))
             ctl = tk.Frame(mid, bg=CARD)
             ctl.pack(fill="x", anchor="w", pady=(self.S(8), 0))
@@ -724,12 +834,27 @@ class SettingsWindow:
                 pets[i]["babies"] = v
                 save()
             Stepper(ctl, 0, 2, int(cfg.get("babies") or 0), on_babies).pack(side="left")
-        # thêm con
+            # dòng dưới: đặt làm con chính, tùy chỉnh riêng
+            low = tk.Frame(mid, bg=CARD)
+            low.pack(fill="x", anchor="w", pady=(self.S(8), 0))
+            if not cfg.get("claude"):
+                self.link(low, "★ " + ui("make_main"), lambda i=i: move(i, 0)).pack(side="left", padx=(0, self.S(14)))
+            over = {k: v for k, v in (cfg.get("over") or {}).items() if k in PET_OPTIONS}
+            label = ui("own_settings") + (f" ({len(over)})" if over else "")
+            opened = cfg["id"] in self.open_over
+
+            def flip_over(pid=cfg["id"]):
+                self.open_over.symmetric_difference_update({pid})
+                self.show_page("pets")
+            self.link(low, ("▾ " if opened else "▸ ") + label, flip_over).pack(side="left")
+            if opened:
+                self.pet_overrides(mid, pets, i, sp, save)
+        # thêm con: lưới 3 cột để không tràn
         tk.Label(self.content, text=ui("add").upper() + f"  ·  {len(pets)}/{MAX_PETS}", bg=BG, fg=MUTED,
-                 font=(SEMI, 8)).pack(anchor="w", pady=(self.S(12), self.S(5)))
+                 font=(SEMI, 9)).pack(anchor="w", pady=(self.S(12), self.S(5)))
         bar = tk.Frame(self.content, bg=BG)
         bar.pack(fill="x")
-        for k in species.ORDER:
+        for n, k in enumerate(species.ORDER):
             sp = species.get(k)
 
             def on_add(k=k):
@@ -737,6 +862,36 @@ class SettingsWindow:
                 self.show_page("pets")
             b = Button(bar, " " + sp.NAME.get(lang, sp.NAME["vi"]), on_add,
                        image=self.img(pet_icon(self.S(22), k, bg=False)))
-            b.pack(side="left", padx=(0, self.S(6)))
+            b.grid(row=n // 3, column=n % 3, sticky="we", padx=(0, self.S(6)), pady=(0, self.S(6)))
             if len(pets) >= MAX_PETS:
                 b.disable()
+
+    def link(self, parent, text, command):
+        lb = tk.Label(parent, text=text, bg=parent["bg"], fg=ACCENT_DARK, font=(SEMI, 9), cursor="hand2")
+        lb.bind("<Button-1>", lambda _e: command())
+        keyable(lb, {"<Return>": command, "<space>": command}, parent["bg"])
+        return lb
+
+    def pet_overrides(self, parent, pets, i, sp, save):
+        """Công tắc riêng của một con: Theo chung / Bật / Tắt (ghi vào pets[i]["over"])."""
+        box = tk.Frame(parent, bg="#fbf7f1", highlightthickness=1, highlightbackground=DIVIDER,
+                       padx=self.S(12), pady=self.S(6))
+        box.pack(fill="x", pady=(self.S(8), 0))
+        over = pets[i].setdefault("over", {})
+        for key in PET_OPTIONS:
+            if key == "climb_walls" and "climb" not in sp.ABILITIES:
+                continue
+            row = tk.Frame(box, bg=box["bg"])
+            row.pack(fill="x", pady=self.S(3))
+            tk.Label(row, text=ui(key), bg=box["bg"], fg=INK, font=(FONT, 9), anchor="w").pack(side="left")
+            cur = "on" if over.get(key) is True else "off" if over.get(key) is False else "auto"
+            glob = ui("on") if self.settings.get(key) else ui("off")
+
+            def pick(v, key=key):
+                if v == "auto":
+                    over.pop(key, None)
+                else:
+                    over[key] = v == "on"
+                save()
+            Segmented(row, [("auto", ui("follow_all") + f" ({glob})"), ("on", ui("on")), ("off", ui("off"))],
+                      cur, pick).pack(side="right")

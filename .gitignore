@@ -6,3 +6,6 @@ __pycache__/
 *.pyc
 *.spec
 *.zip
+
+# Bản dịch Inno Setup tải về khi build bộ cài
+installer/Vietnamese.isl

@@ -58,6 +58,61 @@ def work_area():
     return r.left, r.top, r.right, r.bottom
 
 
+_monitors = {"at": 0.0, "list": []}
+MonitorEnumProc = ctypes.WINFUNCTYPE(ctypes.c_int, wintypes.HMONITOR, wintypes.HDC, ctypes.POINTER(wintypes.RECT),
+                                     wintypes.LPARAM)
+
+
+class _MONITORINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
+                ("dwFlags", wintypes.DWORD)]
+
+
+def monitors():
+    """Vùng làm việc (trừ taskbar) của mọi màn hình; đọc lại mỗi 3 giây (cắm / rút màn hình)."""
+    now = time.monotonic()
+    if now - _monitors["at"] < 3 and _monitors["list"]:
+        return _monitors["list"]
+    out = []
+
+    def cb(hmon, _hdc, _rect, _lp):
+        info = _MONITORINFO()
+        info.cbSize = ctypes.sizeof(_MONITORINFO)
+        if user32.GetMonitorInfoW(hmon, ctypes.byref(info)):
+            w = info.rcWork
+            out.append((w.left, w.top, w.right, w.bottom))
+        return 1
+    try:
+        user32.EnumDisplayMonitors(None, None, MonitorEnumProc(cb), 0)
+    except Exception:
+        pass
+    _monitors["at"], _monitors["list"] = now, out or [work_area()]
+    return _monitors["list"]
+
+
+def area_at(x, y):
+    """Vùng làm việc của màn hình chứa điểm (x, y), hoặc màn hình gần nhất."""
+    best, dist = None, None
+    for a in monitors():
+        dx = max(a[0] - x, 0, x - (a[2] - 1))
+        dy = max(a[1] - y, 0, y - (a[3] - 1))
+        d = dx * dx + dy * dy
+        if dist is None or d < dist:
+            best, dist = a, d
+    return best or work_area()
+
+
+def neighbor(area, side):
+    """Màn hình nằm sát cạnh trái / phải của area (chung một đoạn theo chiều dọc), hoặc None."""
+    for a in monitors():
+        if a == area:
+            continue
+        touch = abs(a[0] - area[2]) <= 2 if side > 0 else abs(a[2] - area[0]) <= 2
+        if touch and min(a[3], area[3]) - max(a[1], area[1]) > 100:
+            return a
+    return None
+
+
 def window_rect(hwnd):
     r = wintypes.RECT()
     try:  # khung nhìn thấy, không tính viền vô hình của Win10/11
@@ -205,7 +260,7 @@ class CoreMixin:
                 self.leap(left if side == "winL" else right, ty, side)
             return
         if self.place == "ledge" and r < 0.12:
-            _, _, _, bottom = work_area()
+            bottom = self.area[3]
             self.leap(self.fx + self.dir * random.randint(80, 220), bottom)
             return
         r = random.random()
@@ -389,7 +444,7 @@ class CoreMixin:
         self.t += 1
         if self.t % 10 == 0:
             self.poll_state()
-        self.area = work_area()
+        self.area = area_at(self.fx, self.fy - 4)  # màn hình đang đứng (nhiều màn hình)
         left, top, right, bottom = self.area
         speed = 3 * self.s * self.sp.SPEED
         self.lift = 0
@@ -544,6 +599,18 @@ class CoreMixin:
             # Tới mép màn hình: leo lên (khi đang muốn leo, hoặc đôi khi hứng lên)
             if self.climb_ok() and (self.want_climb or random.random() < 0.3):
                 self.start_climb("wallR" if self.dir > 0 else "wallL")
+                return
+            nb = neighbor(self.area, self.dir)
+            if nb is not None and random.random() < 0.5:  # đi sang màn hình bên cạnh
+                self.fx = float(nb[0] + 10 * self.px if self.dir > 0 else nb[2] - 10 * self.px)
+                self.prev = (self.fx, self.fy)
+                self.area = nb
+                if abs(nb[3] - self.fy) > 2:  # đáy màn hình kia cao / thấp hơn: rơi hoặc nhảy tới
+                    self.place, self.vx, self.vy = "air", 0.0, 0.0
+                    if nb[3] < self.fy:
+                        self.fy = float(nb[3])
+                        self.prev = (self.fx, self.fy)
+                        self.place = "floor"
                 return
         if self.place == "ledge" and moving and (self.fx <= lo and self.dir < 0 or self.fx >= hi and self.dir > 0):
             if self.can("climb") and random.random() < 0.45:  # leo xuống mép bên cửa sổ

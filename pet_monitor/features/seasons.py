@@ -15,7 +15,6 @@ import time
 import tkinter as tk
 import urllib.parse
 import urllib.request
-from tkinter import simpledialog
 
 from i18n import tr
 
@@ -80,8 +79,9 @@ def setup(cat):
 
 
 def ask_city(cat):
-    city = simpledialog.askstring(tr("Thời tiết"), tr("Thành phố của bạn (vd: Hà Nội, Đà Nẵng):"), parent=cat.root,
-                                  initialvalue=cat.opt("weather_city") or "")
+    import dialogs
+    city = dialogs.ask_text(cat.stage.root, tr("Thời tiết"), tr("Thành phố của bạn (vd: Hà Nội, Đà Nẵng):"),
+                            cat.opt("weather_city") or "")
     if city is None:
         return
     cat.settings.set("weather_city", city.strip())

@@ -4,6 +4,7 @@
 #        pythonw PetMonitor.pyw --settings                  (mở cửa sổ Cài đặt của app đang chạy)
 #        pythonw PetMonitor.pyw --quit                      (tắt app đang chạy)
 #        python  PetMonitor.pyw --autostart-dry-run         (xem việc sẽ làm với shortcut Startup, không làm gì)
+#        python  PetMonitor.pyw --setup-claude-hook [--remove] [--dry-run]   (nối / gỡ hook Claude Code)
 # Dữ liệu: %APPDATA%\PetMonitor\ (settings.json, pet-state.json, link.txt, control.json).
 import ctypes
 import sys
@@ -55,6 +56,15 @@ def remember_location():
 
 def main():
     args = sys.argv[1:]
+    if "--claude-hook" in args:  # Claude Code gọi ở mỗi sự kiện: ghi trạng thái rồi thoát ngay
+        import claude_hook
+        claude_hook.run()
+        return
+    if "--setup-claude-hook" in args:  # thêm / gỡ hook trong ~/.claude/settings.json
+        import claude_hook
+        for step in claude_hook.setup(remove="--remove" in args, dry_run="--dry-run" in args):
+            print(*step)
+        return
     if "--check" in args:
         import claude_link
         import features
@@ -73,6 +83,10 @@ def main():
         return
     if "--quit" in args:
         send("quit")
+        return
+    if "--uninstall-cleanup" in args:  # bộ cài gọi khi gỡ: bỏ shortcut tự chạy (chuyển vào thư mục sao lưu)
+        import autostart
+        autostart.sync(False)
         return
     if running():  # đã chạy: mở Cài đặt (hoặc lệnh khác)
         send("open_settings" if "--settings" in args or not [a for a in args if not a.startswith("--")] else "show")

@@ -26,6 +26,7 @@ import fullscreen
 from interact import Interactions
 from pet import Pet
 from tray import Tray
+from updates import Updater
 from store import HOME_DIR, MAX_PETS, PetState, Settings, read_json
 
 CONTROL_FILE = HOME_DIR / "control.json"
@@ -83,6 +84,7 @@ class Stage:
         now = time.perf_counter()
         self.last_logic, self.next_frame = now, now
         self.check_autostart()
+        self.updater = Updater(self)
         self.tray = Tray(self)
         self.root.after(10, self.loop)
 
@@ -119,6 +121,8 @@ class Stage:
 
     # ---------- Vòng lặp ----------
     def target_fps(self):
+        if self.suppressed or (self.pets and all(p.hidden_until and time.time() < p.hidden_until for p in self.pets)):
+            return 5  # đang ẩn hết: chỉ cần thức dậy kiểm tra
         fps = int(self.settings.get("general.fps") or 30)
         fps = max(15, min(60, fps))
         if self.battery and self.settings.get("general.battery_saver"):
@@ -126,7 +130,8 @@ class Stage:
         return fps
 
     def set_timer_resolution(self):
-        want = self.target_fps() > 30
+        # Hẹn giờ 1 ms giúp 60 FPS đều nhưng làm cả máy hao pin hơn: chỉ bật khi cắm sạc.
+        want = self.target_fps() > 30 and not self.battery
         if want and not self.hires:
             winmm.timeBeginPeriod(1)
             self.hires = True
@@ -168,6 +173,8 @@ class Stage:
             p.logic()
         self.social.update()
         self.tray.poll()
+        if self.ticks % 50 == 0:
+            self.updater.poll()
         if self.ticks % 5 == 0:
             self.check_control()
         if self.ticks % 10 == 0:
@@ -176,6 +183,7 @@ class Stage:
                 self.save_at = time.time()
                 self.state.save()
         if self.ticks % 10 == 0:
+            self.set_timer_resolution()  # theo trạng thái ẩn / pin hiện tại
             fs = bool(self.settings.get("general.hide_fullscreen")) and fullscreen.foreground_fullscreen()
             if fs != self.suppressed:
                 self.set_suppressed(fs)
@@ -260,6 +268,7 @@ class Stage:
         lang_changed = old["general"].get("language") != new["general"].get("language")
         if lang_changed:
             i18n.set_lang(new["general"]["language"])
+            self.root.after(0, lambda: self.translate_names(old["general"].get("language"), new["general"]["language"]))
         if old["general"].get("autostart") != new["general"].get("autostart"):
             autostart.sync(new["general"].get("autostart"))
             if not new["general"].get("autostart_asked"):  # đã tự chọn trong Cài đặt: khỏi hỏi nữa
@@ -314,6 +323,22 @@ class Stage:
             except tk.TclError:
                 pass
 
+    def translate_names(self, old_lang, new_lang):
+        """Đổi ngôn ngữ: con nào còn tên mặc định (Mưa) thì đổi sang tên mặc định cùng vị trí (Misty)."""
+        pets = copy.deepcopy(self.settings.values["pets"])
+        changed = False
+        for p in pets:
+            names = getattr(species.get(p["species"]), "PET_NAMES", {})
+            src, dst = names.get(old_lang) or [], names.get(new_lang) or []
+            folded = [n.casefold() for n in src]
+            if p["name"].casefold() in folded:
+                i = folded.index(p["name"].casefold())
+                used = {q["name"].casefold() for q in pets if q is not p}
+                if i < len(dst) and dst[i].casefold() not in used:
+                    p["name"], changed = dst[i], True
+        if changed:
+            self.settings.set_pets(pets)
+
     def check_autostart(self):
         """Tự chạy cùng Windows: chỉ bật khi người dùng đồng ý.
         - Đã có settings từ bản trước: giữ lựa chọn cũ, không hỏi.
@@ -345,6 +370,7 @@ class Stage:
     def set_suppressed(self, flag):
         """Ẩn / hiện lại mọi cửa sổ của app khi app khác vào / thoát toàn màn hình."""
         self.suppressed = flag
+        self.set_timer_resolution()
         now = time.time()
         for p in self.pets:
             user_hidden = (p.hidden_until and now < p.hidden_until) or getattr(p, "hidden_in_claude", False)

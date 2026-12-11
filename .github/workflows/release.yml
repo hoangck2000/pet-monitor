@@ -1,7 +1,9 @@
-# Build PetMonitor.exe trên Windows.
-# - Push tag dạng v1.2.3: build, kiểm tra tag khớp APP_VERSION trong pet_monitor/store.py,
-#   rồi tạo (hoặc cập nhật) GitHub Release kèm PetMonitor-<version>-win64.zip.
-# - Chạy tay (Actions > Build > Run workflow): chỉ build, file zip nằm ở mục Artifacts của lần chạy.
+# Build Pet Monitor trên Windows.
+# - Mọi lần chạy: chạy test (tests/run_all.py), build PetMonitor.exe, kiểm tra exe, build bộ cài (Inno Setup),
+#   cài thử im lặng vào thư mục tạm rồi gỡ thử.
+# - Push tag dạng v1.2.3: kiểm tra tag khớp APP_VERSION trong pet_monitor/store.py, rồi tạo (hoặc cập nhật)
+#   GitHub Release kèm PetMonitor-<version>-setup.exe, PetMonitor-<version>-win64.zip và SHA256SUMS.txt.
+# - Chạy tay (Actions > Build > Run workflow): chỉ build, các file nằm ở mục Artifacts của lần chạy.
 name: Build
 
 on:
@@ -39,6 +41,12 @@ jobs:
           python -m venv .venv
           .venv\Scripts\python -m pip install --disable-pip-version-check pillow pystray pyinstaller
 
+      - name: Test
+        shell: pwsh
+        env:
+          CI: "1"
+        run: .venv\Scripts\python -X utf8 tests/run_all.py
+
       - name: Build
         shell: pwsh
         run: ./build.ps1
@@ -50,14 +58,53 @@ jobs:
           Write-Host $out
           if ($out -notmatch "settings ok: True" -or $out -notmatch "typing") { throw "PetMonitor.exe --check lỗi" }
 
-      - name: Nén
+      - name: Build bộ cài
         shell: pwsh
-        run: Compress-Archive -Path dist\PetMonitor -DestinationPath "PetMonitor-${{ steps.ver.outputs.version }}-win64.zip"
+        run: |
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") |
+                  Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress | Out-Null
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          }
+          # bản dịch tiếng Việt (không chính thức) của Inno Setup; tải không được thì bộ cài chỉ có tiếng Anh
+          try {
+            Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/Vietnamese.isl" `
+              -OutFile installer\Vietnamese.isl
+          } catch { Write-Warning "Không tải được Vietnamese.isl: $_" }
+          & $iscc /Qp "/DAppVersion=${{ steps.ver.outputs.version }}" installer\PetMonitor.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC lỗi" }
+
+      - name: Cài thử và gỡ thử
+        shell: pwsh
+        run: |
+          $setup = "dist\PetMonitor-${{ steps.ver.outputs.version }}-setup.exe"
+          $dir = Join-Path $env:RUNNER_TEMP "pm-install"
+          Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=`"$dir`"" -Wait
+          if (-not (Test-Path "$dir\PetMonitor.exe")) { throw "Cài thử: không thấy PetMonitor.exe" }
+          $out = & "$dir\PetMonitor.exe" --check 2>&1 | Out-String
+          if ($out -notmatch "settings ok: True") { throw "Bản đã cài chạy --check lỗi: $out" }
+          Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          Start-Sleep 3
+          if (Test-Path "$dir\PetMonitor.exe") { throw "Gỡ thử: PetMonitor.exe vẫn còn" }
+          Write-Host "Cài / gỡ thử OK"
+
+      - name: Nén và tính SHA-256
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          New-Item -ItemType Directory out | Out-Null
+          Compress-Archive -Path dist\PetMonitor -DestinationPath "out\PetMonitor-$v-win64.zip"
+          Copy-Item "dist\PetMonitor-$v-setup.exe" out\
+          Get-ChildItem out -File | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Set-Content out\SHA256SUMS.txt -Encoding ascii
+          Get-Content out\SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PetMonitor-${{ steps.ver.outputs.version }}-win64
-          path: PetMonitor-${{ steps.ver.outputs.version }}-win64.zip
+          name: PetMonitor-${{ steps.ver.outputs.version }}
+          path: out/*
 
       - name: Tạo / cập nhật Release
         if: github.ref_type == 'tag'
@@ -65,10 +112,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $zip = "PetMonitor-${{ steps.ver.outputs.version }}-win64.zip"
+          $files = Get-ChildItem out -File | ForEach-Object { $_.FullName }
           gh release view $env:GITHUB_REF_NAME *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $env:GITHUB_REF_NAME $zip --clobber
+            gh release upload $env:GITHUB_REF_NAME @files --clobber
           } else {
-            gh release create $env:GITHUB_REF_NAME $zip --title "Pet Monitor ${{ steps.ver.outputs.version }}" --notes-from-tag
+            gh release create $env:GITHUB_REF_NAME @files --title "Pet Monitor ${{ steps.ver.outputs.version }}" --notes-from-tag
           }

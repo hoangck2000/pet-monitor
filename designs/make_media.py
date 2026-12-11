@@ -37,6 +37,7 @@ rx0, ry0 = left + 80, bottom - H
 st = stage_mod.Stage(tmp / "claude")
 st.settings.set("general.autostart_asked", True)
 st.settings.set("general.hide_fullscreen", False)
+st.settings.set("general.update_check", False)
 st.settings.set("fun.seasons", False)  # ảnh README không đội mũ theo mùa
 pets = [{"id": "p1", "species": "cat", "name": "Misty", "skin": "orange", "babies": 1, "claude": True},
         {"id": "p2", "species": "dog", "name": "Buddy", "skin": "golden", "babies": 0, "claude": False},
@@ -95,6 +96,9 @@ print("demo.gif", len(small), "frames")
 bg.destroy()
 for lang, page in (("vi", "general"), ("en", "pets")):
     st.settings.set("general.language", lang)
+    for _ in range(5):  # chờ app đổi tên mặc định theo ngôn ngữ
+        st.root.update()
+        time.sleep(0.05)
     st.open_settings()
     sw = st.settings_win
     sw.show_page(page)

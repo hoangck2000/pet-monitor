@@ -56,10 +56,31 @@ MOOD_BUBBLE = {"type": "work", "run": "work", "read": "work", "full": "eat", "ea
 _shadows = {}
 
 
-def shadow_image(widget, w, h):
+def backdrop_dark(x, y, half_w):
+    """Nền quanh chân (x, y) có tối không? Lấy mẫu hai bên, ngay ngoài cửa sổ con vật (không đọc nhầm bóng của
+    chính nó), hơi cao hơn chân (dưới chân thường là taskbar)."""
+    try:
+        import ctypes
+        user32, gdi32 = ctypes.windll.user32, ctypes.windll.gdi32
+        dc = user32.GetDC(None)
+        lum = []
+        for sx in (x - half_w - 6, x + half_w + 6):
+            for dy in (4, 14):
+                c = gdi32.GetPixel(dc, int(sx), int(y - dy))
+                if c != -1 and c != 0xFFFFFFFF:
+                    r, g, b = c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
+                    lum.append(0.299 * r + 0.587 * g + 0.114 * b)
+        user32.ReleaseDC(None, dc)
+        return bool(lum) and sum(lum) / len(lum) < 70
+    except Exception:
+        return False
+
+
+def shadow_image(widget, w, h, light=False):
     """Ảnh bóng bầu dục dither 1 điểm ảnh (chỉ đặc / trong suốt, vì nền cửa sổ là màu khóa trong suốt).
-    Dày ở giữa, thưa dần ra mép. Lưu đệm theo cỡ."""
-    key = (w, h)
+    Dày ở giữa, thưa dần ra mép. Nền tối thì dùng quầng sáng thay cho bóng tối (để còn thấy).
+    Lưu đệm theo cỡ."""
+    key = (w, h, light)
     if key not in _shadows:
         from PIL import Image, ImageTk
         img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -71,7 +92,7 @@ def shadow_image(widget, w, h):
                     continue
                 dense = d < 0.35  # lõi: 50%; viền: 25%
                 if (x + y) % 2 == 0 and (dense or (x % 2 == 0 and y % 2 == 0)):
-                    px[x, y] = (34, 27, 22, 255)
+                    px[x, y] = (205, 196, 184, 255) if light else (34, 27, 22, 255)
         _shadows[key] = ImageTk.PhotoImage(img, master=widget)
     return _shadows[key]
 
@@ -205,7 +226,10 @@ class DrawMixin:
         # Bóng dưới chân (đứng trên sàn / mép cửa sổ): bầu dục dẹt kiểu dither 50%, nhảy lên thì nhỏ lại
         if surf == "floor" and self.place in ("floor", "ledge", "winL", "winR") and self.spin is None:
             ax, ay = self.anchor()
-            img = shadow_image(self.canvas, round(max(4, 12 - 2 * self.lift) * p), max(4, round(p * 1.6)))
+            if self.t % 20 == 0 or not hasattr(self, "dark_under"):  # 2 giây xem lại nền một lần
+                self.dark_under = backdrop_dark(self.fx, self.fy, self.W / 2)  # (fx, fy) = chân con vật trên màn hình
+            img = shadow_image(self.canvas, round(max(4, 12 - 2 * self.lift) * p), max(4, round(p * 1.6)),
+                               self.dark_under)
             c.create_image(ax, ay, image=img, anchor="s")
         for y, row in enumerate(self.sprite()):
             yy = y0 + y * p + (bob if y < 8 else 0)

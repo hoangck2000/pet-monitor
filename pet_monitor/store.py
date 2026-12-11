@@ -23,12 +23,13 @@ MAX_PETS = 4
 DEFAULTS = {
     "version": 2,
     "general": {"language": "vi", "fps": 60, "show_fps": False, "battery_saver": True, "scale": 1.0,
-                "autostart": False, "autostart_asked": False, "hide_fullscreen": True,
+                "autostart": False, "autostart_asked": False, "hide_fullscreen": True, "update_check": True,
                 "interact": True, "interact_min": 2, "bubble_scale": 0.8, "text_scale": 1.0},
-    "pets": [{"id": "p1", "species": "cat", "name": "Mưa", "skin": "orange", "babies": 0, "claude": True}],
+    "pets": [{"id": "p1", "species": "cat", "name": "Mưa", "skin": "orange", "babies": 0, "claude": True,
+              "over": {}}],  # over: cài đặt riêng của con này (ghi đè cài đặt chung)
     "behavior": {"climb_walls": True, "climb_windows": True, "throw": True, "cursor_chase": True, "typing": True,
                  "push_windows": False, "push_skip": []},
-    "fun": {"idle_chat": True, "effects": True, "toys": True, "seasons": True},
+    "fun": {"idle_chat": True, "effects": True, "toys": True, "seasons": False},  # mũ lễ hội: tự bật nếu thích
     "reminders": {"break_reminder": True, "break_minutes": 50, "notify": True},
     "claude": {"claude_events": True, "claude_sync": True, "claude_title": "Claude"},
     "weather": {"weather": False, "weather_city": ""},
@@ -101,6 +102,14 @@ def clean_pets(pets):
         if q["species"] not in SPECIES:
             q["species"] = "cat"
         q["babies"] = max(0, min(2, int(q["babies"])))
+        q["over"] = {k: v for k, v in q.get("over", {}).items() if isinstance(v, bool)}
+        try:  # bộ lông phải thuộc loài này (đổi loài bằng tay trong settings.json)
+            import species
+            skins = species.get(q["species"]).SKINS
+            if q["skin"] not in skins:
+                q["skin"] = next(iter(skins))
+        except Exception:
+            pass
         q["id"] = q.get("id") or f"p{i + 1}"
         good.append(q)
     good = good[:MAX_PETS] or copy.deepcopy(DEFAULTS["pets"])

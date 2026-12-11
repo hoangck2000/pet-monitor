@@ -104,6 +104,9 @@ class Pet(CoreMixin, DrawMixin):
     def opt(self, key):
         if key in PER_PET:
             return self.cfg.get(key)
+        over = self.cfg.get("over") or {}
+        if key in over:  # cài đặt riêng của con này (Thú cưng > Tùy chỉnh riêng)
+            return over[key]
         return self.settings.get(key)
 
     def apply_skin(self):
@@ -140,8 +143,8 @@ class Pet(CoreMixin, DrawMixin):
         m.add_command(label="Thoát", command=self.stage.quit)
 
     def ask_name(self):
-        from tkinter import simpledialog
-        name = simpledialog.askstring(tr("Đặt tên"), tr("Tên mới:"), initialvalue=self.name, parent=self.root)
+        import dialogs
+        name = dialogs.ask_text(self.stage.root, tr("Đặt tên"), tr("Tên mới:"), self.name)
         if name and name.strip():
             self.stage.rename_pet(self, name)
             self.say(tr("Từ giờ gọi mình là {name} nha!"), 40)
@@ -208,8 +211,13 @@ class Pet(CoreMixin, DrawMixin):
             return
         self.alpha = 1.0 if self.place == "drag" else alpha
         self.place_window()
-        self.draw()
-        self.features_draw()
+        # Hình con vật chỉ đổi theo nhịp logic (10 lần/giây); giữa hai nhịp chỉ cần dời cửa sổ.
+        # Vẽ lại mỗi khung khi có hạt hiệu ứng / dấu "…" (chúng trôi mượt theo alpha).
+        if (self.t != getattr(self, "drawn_t", None) or self.particles
+                or (self.mood == "think" and not self.bubble)):
+            self.drawn_t = self.t
+            self.draw()
+            self.features_draw()
         for b in self.babies:
             b.draw(alpha)
 

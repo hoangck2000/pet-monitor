@@ -56,6 +56,10 @@ EN = {
     "Ngủ chung cho ấm~": "Napping together~", "Chào bạn mới!": "Hi new friend!",
     "Cỡ thế này được chưa?": "Is this size OK?",
     "Số phút khác…": "Other minutes…",
+    "Có Pet Monitor {v} mới! Bấm icon ở khay để tải.": "Pet Monitor {v} is out! Click the tray icon to get it.",
+    "Đặt tên": "Rename", "Tên mới:": "New name:", "Cửa sổ Claude": "Claude window",
+    "Từ khóa trong tiêu đề cửa sổ Claude:": "A word in the Claude window title:", "Thời tiết": "Weather",
+    "Thành phố của bạn (vd: Hà Nội, Đà Nẵng):": "Your city (e.g. London, Hanoi):",
     "Tính năng \"{f}\" bị lỗi nên đã tắt. Xem Cài đặt > Nhật ký lỗi.": "\"{f}\" hit an error and was turned off. See Settings > Error log.", "Đặt tên…": "Rename…", "Đặt tên": "Rename", "Tên mới:": "New name:",
     "Từ giờ gọi mình là {name} nha!": "Call me {name} from now on!",
 }
@@ -99,7 +103,8 @@ UI = {
         "claude_events": "Phản ứng với việc Claude làm", "claude_sync": "Nhảy vào cửa sổ Claude",
         "claude_title": "Từ khóa tên cửa sổ Claude", "weather": "Thời tiết (cần mạng, Open-Meteo)", "weather_city": "Thành phố",
         "reset": "Khôi phục mặc định", "close": "Đóng", "saved": "Đã lưu", "version": "Phiên bản",
-        "tray_show": "Hiện / Ẩn", "tray_pause": "Tạm dừng 30 phút", "tray_settings": "Cài đặt…", "tray_quit": "Thoát",
+        "tray_show": "Hiện / Ẩn", "tray_pause": "Tạm dừng 30 phút", "tray_settings": "Cài đặt…", "tray_quit": "Thoát", "tray_update": "Tải bản {v} mới…",
+    "update_check": "Báo khi có bản mới", "h_update_check": "Mỗi ngày hỏi GitHub một lần, không gửi thông tin gì của bạn",
     },
     "en": {
         "title": "Pet Monitor - Settings", "general": "General", "pets": "Pets", "behavior": "Behavior", "fun": "Fun",
@@ -115,7 +120,8 @@ UI = {
         "claude_events": "React to what Claude does", "claude_sync": "Jump into the Claude window",
         "claude_title": "Claude window title keyword", "weather": "Weather (needs internet, Open-Meteo)", "weather_city": "City",
         "reset": "Reset to defaults", "close": "Close", "saved": "Saved", "version": "Version",
-        "tray_show": "Show / Hide", "tray_pause": "Pause 30 min", "tray_settings": "Settings…", "tray_quit": "Quit",
+        "tray_show": "Show / Hide", "tray_pause": "Pause 30 min", "tray_settings": "Settings…", "tray_quit": "Quit", "tray_update": "Get version {v}…",
+    "update_check": "Tell me about new versions", "h_update_check": "Asks GitHub once a day; sends nothing about you",
     },
 }
 
@@ -151,6 +157,12 @@ def translate_menu(menu):
 # --- Chữ thêm cho cửa sổ Cài đặt kiểu mới (phụ đề trang, tên thẻ, dòng giải thích dưới mỗi mục) ---
 UI["vi"].update({
     "settings_word": "Cài đặt", "data_folder": "Mở thư mục dữ liệu", "error_log": "Nhật ký lỗi",
+    "claude_hook": "Nối với Claude Code", "h_claude_hook": "Thêm hook vào ~/.claude/settings.json để con chính phản ứng theo việc Claude làm. Mở lại Claude Code sau khi cài.",
+    "hook_add": "Cài hook", "hook_remove": "Gỡ hook", "hook_on": "Đã nối", "hook_added": "Đã cài hook, mở lại Claude Code nhé", "hook_removed": "Đã gỡ hook",
+    "ok": "Đồng ý", "cancel": "Hủy", "on": "Bật", "off": "Tắt", "follow_all": "Theo chung",
+    "make_main": "Đặt làm con chính", "own_settings": "Tùy chỉnh riêng", "undo": "Hoàn tác",
+    "reset_q": "Khôi phục mặc định?", "reset_msg": "Mọi cài đặt trong trang \"{page}\" sẽ về như lúc mới cài. Bạn có thể hoàn tác ngay sau đó.",
+    "reset_yes": "Khôi phục", "reset_done": "Đã khôi phục mặc định",
     "sub_general": "Ngôn ngữ, kích thước, hiệu năng và khởi động",
     "sub_pets": "Tối đa 4 con. Bấm vào tên để đổi. Con có dấu ★ nối với Claude",
     "sub_behavior": "Các con vật được phép làm gì trên màn hình",
@@ -184,6 +196,12 @@ UI["vi"].update({
 })
 UI["en"].update({
     "settings_word": "Settings", "data_folder": "Open data folder", "error_log": "Error log",
+    "claude_hook": "Connect to Claude Code", "h_claude_hook": "Adds hooks to ~/.claude/settings.json so the main pet reacts to what Claude does. Restart Claude Code afterwards.",
+    "hook_add": "Add hooks", "hook_remove": "Remove hooks", "hook_on": "Connected", "hook_added": "Hooks added, restart Claude Code", "hook_removed": "Hooks removed",
+    "ok": "OK", "cancel": "Cancel", "on": "On", "off": "Off", "follow_all": "Same as all",
+    "make_main": "Make main pet", "own_settings": "Own settings", "undo": "Undo",
+    "reset_q": "Restore defaults?", "reset_msg": "Every setting on the \"{page}\" page goes back to how it was after install. You can undo right after.",
+    "reset_yes": "Restore", "reset_done": "Defaults restored",
     "sub_general": "Language, size, performance and startup",
     "sub_pets": "Up to 4 pets. Click a name to rename. The ★ pet is linked to Claude",
     "sub_behavior": "What your pets may do on the screen",

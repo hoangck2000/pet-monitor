@@ -18,22 +18,50 @@ và bong bóng thoại riêng; nhiều con cùng lúc sẽ chơi với nhau.
   Hiệu ứng hạt, bóng đổ mềm, bong bóng thoại có chữ đổ bóng.
 - **Nhắc nhở:** nhắc nghỉ ngơi (số phút tùy chọn), báo pin yếu, hẹn giờ.
 - **Thời tiết và mùa:** mũ theo dịp lễ, che ô khi trời mưa (Open-Meteo, tùy chọn).
-- **Kết nối Claude Code (tùy chọn):** con chính phản ứng theo việc Claude đang làm khi dùng cùng mod `pet-cat`.
+- **Kết nối Claude Code (tùy chọn):** con chính phản ứng theo việc Claude đang làm: nghĩ khi bạn hỏi, gõ khi Claude
+  sửa file, mừng khi test qua, lo khi build hỏng. Xem [Nối với Claude Code](#nối-với-claude-code).
+- **Nhiều màn hình:** con vật sống trên màn hình nó đang đứng, thỉnh thoảng đi sang màn hình bên cạnh.
+- **Mỗi con một tính:** đổi thứ tự, chọn con chính, bật / tắt riêng từng con việc leo cửa sổ, đuổi con trỏ, gõ phím…
 - **Không làm phiền:** tự ẩn khi bạn chơi game, xem video hay trình chiếu toàn màn hình; chỉ tự mở cùng Windows
   khi bạn đồng ý (hỏi một lần lúc mở đầu tiên).
-- **Cửa sổ Cài đặt** đầy đủ, đổi là áp dụng ngay; tiếng Việt / English; chạy tới 60 FPS; icon ở khay hệ thống.
+- **Cửa sổ Cài đặt** đầy đủ, đổi là áp dụng ngay, dùng được bằng bàn phím; tiếng Việt / English; chạy tới 60 FPS;
+  icon ở khay hệ thống; báo khi có bản mới.
 
 ![Cửa sổ Cài đặt](designs/settings_vi.png)
 
 ## Cài đặt
 
-1. Tải `PetMonitor-<phiên bản>-win64.zip` ở trang [Releases](../../releases).
-2. Giải nén, chạy `PetMonitor.exe`.
-3. Chuột phải vào con vật hoặc icon ở khay hệ thống → **Cài đặt**.
+1. Tải `PetMonitor-<phiên bản>-setup.exe` ở trang [Releases](../../releases) rồi chạy. Không cần quyền admin;
+   gỡ ở **Settings > Apps > Pet Monitor**. Thích bản chạy ngay không cần cài thì tải file `-win64.zip`, giải nén,
+   chạy `PetMonitor.exe`.
+2. Chuột phải vào con vật hoặc icon ở khay hệ thống → **Cài đặt**.
+
+**Windows báo "Windows protected your PC"?** File chưa được ký số (chứng chỉ ký số tốn phí hằng năm), nên
+SmartScreen cảnh báo với mọi app mới chưa nhiều người tải. Bấm **More info → Run anyway**. Muốn chắc file đúng là
+bản trên GitHub, so mã SHA-256 với file `SHA256SUMS.txt` trong Release:
+
+```powershell
+Get-FileHash .\PetMonitor-<phiên bản>-setup.exe -Algorithm SHA256
+```
 
 Dữ liệu (cài đặt, trạng thái) nằm ở `%APPDATA%\PetMonitor`. Nếu có lỗi, xem nhật ký ở
 `%APPDATA%\PetMonitor\logs\pet-monitor.log` (hoặc Cài đặt → **Nhật ký lỗi**); khi một tính năng lỗi, con chính
 sẽ báo và tính năng đó tự tắt, các phần khác vẫn chạy.
+
+## Nối với Claude Code
+
+Cài đặt → **Claude và thời tiết** → **Cài hook** (hoặc chạy `PetMonitor.exe --setup-claude-hook`), rồi mở lại
+Claude Code. Pet Monitor thêm vài hook vào `~/.claude/settings.json` (bản cũ được chép thành
+`settings.json.bak-<giờ>` trước). Gỡ: bấm **Gỡ hook**, hoặc `PetMonitor.exe --setup-claude-hook --remove`.
+Xem trước mà không sửa gì: thêm `--dry-run`.
+
+Hook chạy sau mỗi việc Claude làm xong, ghi trạng thái vào `%APPDATA%\PetMonitor\desktop-state.json` để con chính
+phản ứng. Đã dùng mod `pet-cat` thì không cần cài hook.
+
+## Riêng tư
+
+Pet Monitor chỉ ra mạng khi bạn bật: thời tiết (Open-Meteo, gửi tên thành phố) và báo bản mới (mỗi ngày hỏi
+`api.github.com` một lần, không gửi gì về bạn; tắt ở Cài đặt → Chung).
 
 ## Chạy từ mã nguồn
 
@@ -49,6 +77,12 @@ Kiểm tra môi trường, không mở cửa sổ:
 
 ```powershell
 .venv\Scripts\python PetMonitor.pyw --check
+```
+
+Chạy test (mở vài cửa sổ trong lúc chạy, dữ liệu để ở thư mục tạm):
+
+```powershell
+.venv\Scripts\python tests\run_all.py
 ```
 
 ## Đóng gói
@@ -71,6 +105,11 @@ Kiểm tra môi trường, không mở cửa sổ:
 | `pet_monitor/bubbles.py` | Bong bóng thoại (Pillow, cửa sổ layered) |
 | `pet_monitor/fullscreen.py` | Phát hiện app toàn màn hình để tự ẩn |
 | `pet_monitor/applog.py` | Nhật ký lỗi (`logs/pet-monitor.log`) |
+| `pet_monitor/claude_hook.py` | Hook Claude Code (ghi trạng thái, cài / gỡ trong settings.json) |
+| `pet_monitor/updates.py` | Báo bản mới (GitHub Releases) |
+| `pet_monitor/dialogs.py` | Hộp thoại theo tông Cài đặt |
+| `installer/PetMonitor.iss` | Bộ cài Inno Setup |
+| `tests/` | Bộ test (`run_all.py`) |
 | `pet_monitor/features/` | Tính năng thêm: nhắc nghỉ, đồ chơi, thời tiết… |
 | `pet_monitor/settings_ui.py` | Cửa sổ Cài đặt |
 | `pet_monitor/i18n.py` | Tiếng Việt / English |
@@ -82,7 +121,8 @@ Kiểm tra môi trường, không mở cửa sổ:
 3. GitHub Actions (`.github/workflows/release.yml`) build `PetMonitor.exe` trên Windows, kiểm tra tag khớp
    `APP_VERSION`, rồi tạo Release kèm `PetMonitor-1.1.0-win64.zip`.
 
-Chạy tay workflow **Build** ở tab Actions để chỉ build thử; file zip nằm ở mục Artifacts.
+Chạy tay workflow **Build** ở tab Actions để chỉ build thử; các file nằm ở mục Artifacts. Mỗi lần build đều chạy
+test (`tests/run_all.py`) và cài thử / gỡ thử bộ cài trước. Ghi thay đổi vào [CHANGELOG.md](CHANGELOG.md).
 
 ## Giấy phép
 

@@ -60,7 +60,9 @@ class Tray:
     def menu(self):
         M, I = self.pystray.Menu, self.pystray.MenuItem
         put = self.cmds.put
-        return M(I(ui("tray_settings"), lambda: put("settings"), default=True),
+        up = getattr(getattr(self.stage, "updater", None), "available", None)
+        extra = [I(ui("tray_update").replace("{v}", up), lambda: put("update")), M.SEPARATOR] if up else []
+        return M(*extra, I(ui("tray_settings"), lambda: put("settings"), default=True),
                  I(ui("tray_show"), lambda: put("toggle")),
                  I(ui("tray_pause"), lambda: put("pause")),
                  M.SEPARATOR,
@@ -84,6 +86,8 @@ class Tray:
             elif cmd == "toggle":
                 hidden = all(p.hidden_until > time.time() for p in st.pets)
                 st.hide_all(0 if hidden else 10 * 365 * 86400)
+            elif cmd == "update":
+                st.updater.open_page()
             elif cmd == "pause":
                 st.hide_all(1800)
             elif cmd == "quit":

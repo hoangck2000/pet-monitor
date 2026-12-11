@@ -38,7 +38,7 @@ try {
         --icon "$root\assets\PetMonitor.ico" `
         --paths "$root\pet_monitor" `
         --add-data "$root\pet_monitor;pet_monitor" `
-        --hidden-import pystray._win32 --hidden-import tkinter.simpledialog --hidden-import PIL._tkinter_finder --hidden-import PIL.ImageTk `
+        --hidden-import pystray._win32 --hidden-import tkinter.simpledialog --hidden-import dialogs --hidden-import fullscreen --hidden-import applog --hidden-import updates --hidden-import claude_hook --hidden-import PIL._tkinter_finder --hidden-import PIL.ImageTk `
         @featureImports `
         --distpath dist --workpath build --specpath build `
         "$root\PetMonitor.pyw"
