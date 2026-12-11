@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 APP_NAME = "Pet Monitor"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 HOME_DIR = Path(os.environ.get("APPDATA", Path.home())) / "PetMonitor"
 OLD_DIR = Path.home() / ".claude" / "pet-cat-desktop"
 SPECIES = ("cat", "dog", "rabbit", "bird", "hamster")
