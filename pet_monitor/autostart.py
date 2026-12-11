@@ -1,20 +1,32 @@
 """Tự chạy cùng Windows: shortcut "Pet Monitor.lnk" trong thư mục Startup.
 
-- Bật: tạo (hoặc lấy lại từ bản đã tắt) shortcut trỏ tới PetMonitor.exe (bản đóng gói) hoặc pythonw + PetMonitor.pyw.
-- Tắt: đổi tên shortcut thành "Pet Monitor.lnk.disabled" (không xóa).
-- Shortcut mèo cũ "Meo Mua (Claude).lnk" được đổi tên thành *.old (một lần), để không chạy hai app.
-Chỉ đụng tới file trong thư mục Startup của người dùng hiện tại.
+- Bật: tạo shortcut trỏ tới PetMonitor.exe (bản đóng gói) hoặc pythonw + PetMonitor.pyw.
+- Tắt: chuyển shortcut sang %APPDATA%\\PetMonitor\\backup\\startup (không xóa).
+- Shortcut mèo cũ "Meo Mua (Claude).lnk" cũng được chuyển sang đó, để không chạy hai app.
+Không để file đổi đuôi (.old, .disabled) lại trong Startup: Windows mở MỌI file trong thư mục này lúc đăng nhập,
+file đuôi lạ sẽ hiện hộp thoại "Bạn muốn mở bằng gì?" mỗi lần bật máy.
 """
 import os
+import shutil
 import subprocess
+import time
 import sys
 from pathlib import Path
 
 STARTUP = Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
 PROGRAMS = STARTUP.parent
 LINK = STARTUP / "Pet Monitor.lnk"
-OFF = STARTUP / "Pet Monitor.lnk.disabled"
 OLD = STARTUP / "Meo Mua (Claude).lnk"
+BACKUP = Path(os.environ.get("APPDATA", "")) / "PetMonitor" / "backup" / "startup"
+# file do bản cũ của chính app này để lại trong Startup
+LEFTOVERS = [STARTUP / "Pet Monitor.lnk.disabled", STARTUP / "Meo Mua (Claude).lnk.old"]
+
+
+def backup_path(name):
+    dest = BACKUP / name
+    if dest.exists():
+        dest = BACKUP / f"{time.strftime('%Y%m%d-%H%M%S')} {name}"
+    return dest
 
 
 def target():
@@ -38,24 +50,19 @@ def make_shortcut(path, exe, args, cwd):
 
 def sync(enabled, dry_run=False):
     """Đưa thư mục Startup về đúng trạng thái. dry_run=True: chỉ trả về danh sách việc sẽ làm."""
-    plan = []
-    if OLD.exists():
-        plan.append(("rename", OLD, OLD.with_suffix(".lnk.old")))
+    plan = [("move", f, backup_path(f.name)) for f in LEFTOVERS + [OLD] if f.exists()]
     if enabled:
-        if OFF.exists() and not LINK.exists():
-            plan.append(("rename", OFF, LINK))
         plan.append(("shortcut", LINK))  # luôn ghi lại cho đúng đường dẫn hiện tại
         plan.append(("shortcut", PROGRAMS / "Pet Monitor.lnk"))  # Start Menu
     elif LINK.exists():
-        plan.append(("rename", LINK, OFF))
+        plan.append(("move", LINK, backup_path(LINK.name)))
     if dry_run:
         return plan
     for step in plan:
         try:
-            if step[0] == "rename":
-                if step[2].exists():
-                    continue
-                step[1].rename(step[2])
+            if step[0] == "move":
+                BACKUP.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(step[1]), str(step[2]))
             else:
                 make_shortcut(step[1], *target())
         except Exception as e:
