@@ -10,6 +10,7 @@ import store
 store.HOME_DIR = tmp; store.OLD_DIR = tmp / "old"
 import quiet
 quiet.last_input = lambda: 0  # không coi là đang gõ dù máy (CI) báo thao tác
+quiet.windows_dnd = lambda: False  # máy (CI) có thể đang ở chế độ yên lặng của Windows
 import applog
 applog.LOG_DIR = tmp / "logs"; applog.LOG_FILE = applog.LOG_DIR / "pet-monitor.log"
 import claude_link, autostart, stage as stage_mod

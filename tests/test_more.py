@@ -17,6 +17,7 @@ import store
 store.HOME_DIR = tmp; store.OLD_DIR = tmp / "old"
 import quiet
 quiet.last_input = lambda: 0  # không coi là đang gõ dù máy (CI) báo thao tác
+quiet.windows_dnd = lambda: False  # máy (CI) có thể đang ở chế độ yên lặng của Windows
 import applog
 applog.LOG_DIR = tmp / "logs"; applog.LOG_FILE = applog.LOG_DIR / "x.log"
 import autostart, claude_link, stage as stage_mod, claude_hook, updates

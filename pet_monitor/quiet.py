@@ -50,7 +50,8 @@ def windows_dnd():
     try:
         q = ctypes.c_int()
         if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(q)) == 0:
-            return q.value in (QUNS_PRESENTATION, QUNS_QUIET_TIME)
+            # QUNS_QUIET_TIME (giờ đầu sau khi tạo tài khoản mới) không phải người dùng bật: bỏ qua
+            return q.value == QUNS_PRESENTATION
     except (OSError, AttributeError):
         pass
     return False

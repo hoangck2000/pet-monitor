@@ -12,6 +12,8 @@ import store
 store.HOME_DIR = tmp; store.OLD_DIR = tmp / "old"
 import quiet
 quiet.last_input = lambda: 0  # không coi là đang gõ dù máy (CI) báo thao tác
+REAL_DND = quiet.windows_dnd
+quiet.windows_dnd = lambda: False  # máy (CI) có thể đang ở chế độ yên lặng của Windows
 import applog
 applog.LOG_DIR = tmp
 import autostart, claude_link, stage as stage_mod, updates, fullscreen, quiet
@@ -33,7 +35,7 @@ ok(quiet.parse_hm("7:05", 0) == 425 and quiet.parse_hm("25:00", -1) == -1 and qu
 ok(quiet.in_hours(23 * 60, 22 * 60, 7 * 60) and quiet.in_hours(6 * 60, 22 * 60, 7 * 60)
    and not quiet.in_hours(12 * 60, 22 * 60, 7 * 60) and quiet.in_hours(13 * 60, 12 * 60, 14 * 60),
    "in_hours: 22:00->07:00 qua nửa đêm, 12:00->14:00 trong ngày")
-ok(isinstance(quiet.windows_dnd(), bool), f"đọc được trạng thái Không làm phiền của Windows ({quiet.windows_dnd()})")
+ok(isinstance(REAL_DND(), bool), f"đọc được trạng thái Không làm phiền của Windows ({REAL_DND()})")
 
 st = stage_mod.Stage(tmp / "claude")
 S = st.settings

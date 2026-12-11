@@ -11,6 +11,7 @@ import store
 store.HOME_DIR = tmp; store.OLD_DIR = tmp / "old"
 import quiet
 quiet.last_input = lambda: 0  # không coi là đang gõ dù máy (CI) báo thao tác
+quiet.windows_dnd = lambda: False  # máy (CI) có thể đang ở chế độ yên lặng của Windows
 import claude_link, autostart, stage as stage_mod
 claude_link.LINK_FILE = tmp / "link.txt"; stage_mod.CONTROL_FILE = tmp / "control.json"
 autostart.sync = lambda enabled, dry_run=False: []
