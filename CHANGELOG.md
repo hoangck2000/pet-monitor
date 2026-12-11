@@ -14,7 +14,9 @@ phiên bản theo [Semantic Versioning](https://semver.org/).
 - Nhiều màn hình: con vật sống trên màn hình nó đang đứng, đi sang được màn hình kề bên.
 - Cài đặt riêng từng con (leo cửa sổ, đuổi con trỏ, gõ phím, đẩy cửa sổ, nói vu vơ, hiệu ứng).
 - Đổi thứ tự con vật (↑ ↓) và chọn con chính nối với Claude (**Đặt làm con chính**).
-- Tự ẩn khi có app toàn màn hình (game, video, trình chiếu).
+- Tự ẩn khi có app toàn màn hình (game, video, trình chiếu), chỉ ở màn hình có app đó.
+- Không làm phiền (Cài đặt > Chung): im lặng khi bạn đang gõ (câu quan trọng vẫn báo), theo chế độ Không làm
+  phiền / trình chiếu của Windows, và giờ yên lặng hằng ngày; chọn Im lặng (vẫn đi lại, hoãn nhắc nghỉ) hoặc Ẩn hẳn.
 - Nhật ký lỗi `%APPDATA%\PetMonitor\logs\pet-monitor.log`; tính năng lỗi thì con chính báo và tự tắt.
 - Hộp thoại chào mừng hỏi có tự chạy cùng Windows không (cài mới mặc định tắt).
 - Điều khiển cửa sổ Cài đặt bằng bàn phím: Tab, Enter / Space, phím mũi tên, Esc để đóng.

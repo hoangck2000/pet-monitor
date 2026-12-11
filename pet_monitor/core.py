@@ -400,7 +400,7 @@ class CoreMixin:
             self.vx = self.vy = 0.0
             self.prev = (self.fx, self.fy)
             self.start_act("cling", 25)
-            self.say(self.line("grab") or "!", 25)
+            self.say(self.line("grab") or "!", 25, important=True)
             return True
         self.vx = -self.vx * BOUNCE
         return False

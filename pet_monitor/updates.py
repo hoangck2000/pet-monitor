@@ -91,7 +91,7 @@ class Updater:
             self.state["announced"] = v
             write_json(STATE, self.state)
             import i18n
-            self.stage.pets[0].say(i18n.tr("Có Pet Monitor {v} mới! Bấm icon ở khay để tải.").replace("{v}", v), 120)
+            self.stage.pets[0].say(i18n.tr("Có Pet Monitor {v} mới! Bấm icon ở khay để tải.").replace("{v}", v), 120, important=True)
 
     def open_page(self):
         webbrowser.open(self.state.get("url") or RELEASES)

@@ -646,9 +646,36 @@ class SettingsWindow:
             pct.configure(text=f"{v:.0%}")
             self.settings.values["general"][name] = v  # xem thử ngay, thả chuột mới ghi file
             if self.stage.pets:
-                self.stage.pets[0].say("Cỡ thế này được chưa?", 40)
+                self.stage.pets[0].say("Cỡ thế này được chưa?", 40, important=True)
         Slider(right, self.k, lo, hi, cur, moved, lambda v: self.set(key, v), width=200).pack(side="left")
         pct.pack(side="left", padx=(self.S(6), 0))
+
+    def time_range(self, card):
+        """Dòng "Từ [22:00] đến [07:00]" cho giờ yên lặng; gõ giờ:phút, Enter hoặc bấm ra ngoài để lưu."""
+        right = self.row(card, "general.quiet_span")
+
+        def box(key, label):
+            tk.Label(right, text=label, bg=CARD, fg=MUTED, font=(FONT, 9)).pack(side="left", padx=(self.S(6), self.S(4)))
+            v = tk.StringVar(master=self.win, value=self.settings.get(key) or "")
+            e = tk.Entry(right, textvariable=v, width=6, justify="center", font=(SEMI, 10), relief="flat", bg="#fbf8f3",
+                         fg=INK, insertbackground=INK, highlightthickness=1, highlightbackground=BORDER,
+                         highlightcolor=ACCENT)
+            e.pack(side="left", ipady=self.S(3))
+
+            def save(_e=None):
+                import quiet
+                mins = quiet.parse_hm(v.get(), None)
+                if mins is None:  # sai định dạng: trả lại giá trị cũ
+                    v.set(self.settings.get(key) or "")
+                    return
+                text = f"{mins // 60:02d}:{mins % 60:02d}"
+                v.set(text)
+                if text != self.settings.get(key):
+                    self.set(key, text)
+            e.bind("<FocusOut>", save)
+            e.bind("<Return>", save)
+        box("general.quiet_from", ui("from"))
+        box("general.quiet_to", ui("to"))
 
     def entry(self, card, key):
         v = tk.StringVar(master=self.win, value=self.settings.get(key) or "")
@@ -717,8 +744,14 @@ class SettingsWindow:
         self.toggle(c, "general.interact")
         Stepper(self.row(c, "general.interact_min"), 2, MAX_PETS, int(self.settings.get("general.interact_min") or 2),
                 lambda v: self.set("general.interact_min", v)).pack()
-        c = self.card(ui("c_system"))
+        c = self.card(ui("c_quiet"))
         self.toggle(c, "general.hide_fullscreen")
+        self.toggle(c, "general.quiet_typing")
+        self.toggle(c, "general.quiet_dnd")
+        self.toggle(c, "general.quiet_hours")
+        self.time_range(c)
+        self.segmented(c, "general.quiet_mode", [("silent", ui("mode_silent")), ("hide", ui("mode_hide"))])
+        c = self.card(ui("c_system"))
         self.toggle(c, "general.update_check")
         self.toggle(c, "general.autostart")
 

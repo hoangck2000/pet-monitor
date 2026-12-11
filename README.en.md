@@ -26,8 +26,9 @@ habits, lines and speech bubble style, and when several share the screen they pl
 - **Multiple monitors:** a pet lives on the monitor it stands on and sometimes walks over to the next one.
 - **Each pet its own way:** reorder, pick the main pet, and turn window climbing, cursor chasing, typing… on or
   off per pet.
-- **Stays out of the way:** hides while a game, video or slideshow is full screen; opens at sign-in only if
-  you say yes (asked once, on first launch).
+- **Stays out of the way:** hides on the monitor where a game, video or slideshow is full screen; stays quiet
+  while you type; follows Windows Do not disturb and your own quiet hours (silent or hidden); opens at sign-in
+  only if you say yes (asked once, on first launch).
 - **Settings window** with instant apply and full keyboard use; Vietnamese / English; up to 60 FPS; system tray
   icon; tells you about new versions.
 
@@ -121,6 +122,7 @@ Note changes in [CHANGELOG.md](CHANGELOG.md).
 | `pet_monitor/interact.py` | Pets playing together |
 | `pet_monitor/bubbles.py` | Speech bubbles (Pillow, layered windows) |
 | `pet_monitor/fullscreen.py` | Full-screen app detection (auto hide) |
+| `pet_monitor/quiet.py` | Do not disturb: typing, Windows, quiet hours |
 | `pet_monitor/applog.py` | Error log (`logs/pet-monitor.log`) |
 | `pet_monitor/claude_hook.py` | Claude Code hooks (state writer, install / remove in settings.json) |
 | `pet_monitor/updates.py` | New-version check (GitHub Releases) |

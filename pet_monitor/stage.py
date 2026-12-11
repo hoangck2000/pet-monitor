@@ -23,6 +23,7 @@ from bubbles import LayeredWindow, font
 from claude_link import ClaudeLink
 from core import dpi_scale, work_area
 import fullscreen
+from quiet import Quiet
 from interact import Interactions
 from pet import Pet
 from tray import Tray
@@ -55,10 +56,11 @@ class Stage:
         self.set_app_icon()
         self.root.report_callback_exception = lambda t, e, tb: applog._write("callback Tk", t, e, tb)
         self.reported = set()
-        self.suppressed = False  # đang ẩn vì có app toàn màn hình
+        self.suppressed = False  # có con đang ẩn vì toàn màn hình / không làm phiền
         self.features = features.load()
         extra = {f.KEY: getattr(f, "DEFAULT", True) for f in self.features}
         self.settings = Settings(extra_defaults=extra)
+        self.quiet = Quiet(self.settings)
         i18n.set_lang(self.settings.get("general.language"))
         self.state = PetState()
         self.name_pets()
@@ -121,7 +123,8 @@ class Stage:
 
     # ---------- Vòng lặp ----------
     def target_fps(self):
-        if self.suppressed or (self.pets and all(p.hidden_until and time.time() < p.hidden_until for p in self.pets)):
+        if self.pets and all(getattr(p, "suppressed", False) or (p.hidden_until and time.time() < p.hidden_until)
+                             for p in self.pets):
             return 5  # đang ẩn hết: chỉ cần thức dậy kiểm tra
         fps = int(self.settings.get("general.fps") or 30)
         fps = max(15, min(60, fps))
@@ -182,11 +185,14 @@ class Stage:
             if time.time() - self.save_at >= 30:
                 self.save_at = time.time()
                 self.state.save()
+        self.quiet.tick(self.ticks)
+        if self.quiet.typing:  # bạn đang gõ: bong bóng nói vu vơ tắt sớm
+            for p in self.pets:
+                if p.bubble and not p.bubble_important and p.bubble_until > p.t + 8:
+                    p.bubble_until = p.t + 8
         if self.ticks % 10 == 0:
             self.set_timer_resolution()  # theo trạng thái ẩn / pin hiện tại
-            fs = bool(self.settings.get("general.hide_fullscreen")) and fullscreen.foreground_fullscreen()
-            if fs != self.suppressed:
-                self.set_suppressed(fs)
+            self.update_visibility()
         if self.ticks % 100 == 0:
             was = self.battery
             self.battery = on_battery()
@@ -245,7 +251,7 @@ class Stage:
     def add_pet(self, key):
         pets = copy.deepcopy(self.settings.values["pets"])
         if len(pets) >= MAX_PETS:
-            self.pets[0].say("Tối đa 4 con thôi nha" if i18n.lang == "vi" else "Up to 4 pets", 30)
+            self.pets[0].say("Tối đa 4 con thôi nha" if i18n.lang == "vi" else "Up to 4 pets", 30, important=True)
             return
         sp = species.get(key)
         used = {p["id"] for p in pets}
@@ -367,30 +373,54 @@ class Stage:
         self.settings.set("general.autostart_asked", True)
         autostart.sync(bool(yes))
 
-    def set_suppressed(self, flag):
-        """Ẩn / hiện lại mọi cửa sổ của app khi app khác vào / thoát toàn màn hình."""
-        self.suppressed = flag
-        self.set_timer_resolution()
-        now = time.time()
+    def update_visibility(self):
+        """Mỗi giây: con nào phải ẩn? - đang ở màn hình có app toàn màn hình (chỉ màn hình đó),
+        - hoặc chế độ Không làm phiền kiểu "ẩn hẳn". Đồ chơi và ô FPS theo màn hình chứa chúng."""
+        mon = fullscreen.fullscreen_monitor() if self.settings.get("general.hide_fullscreen") else None
+        hide_all = self.quiet.level == "hide"
+
+        def covered(x, y):
+            return hide_all or (mon is not None and mon[0] <= x < mon[2] and mon[1] <= y < mon[3])
         for p in self.pets:
-            user_hidden = (p.hidden_until and now < p.hidden_until) or getattr(p, "hidden_in_claude", False)
-            for w in [p.root] + [b.win for b in p.babies]:
+            self.set_pet_hidden(p, covered(p.fx, p.fy - 4))
+        for t in self.toys:
+            flag = covered(t.x, t.y)
+            if getattr(t, "suppressed", False) != flag:
+                t.suppressed = flag
                 try:
-                    if flag:
-                        w.withdraw()
-                    elif not user_hidden:
-                        w.deiconify()
+                    t.win.withdraw() if flag else t.win.deiconify()
                 except tk.TclError:
                     pass
-            if flag:
-                p.bubble_win.hide()
-        for t in self.toys:
+        if self.fps_win and covered(*work_area()[:2]):
+            self.fps_win.hide()
+        was = self.suppressed
+        self.suppressed = any(p.suppressed for p in self.pets)
+        if was != self.suppressed:
+            self.set_timer_resolution()
+
+    def set_suppressed(self, flag):
+        """Ẩn / hiện mọi con cùng lúc (giữ cho mã cũ / test)."""
+        for p in self.pets:
+            self.set_pet_hidden(p, flag)
+        self.suppressed = flag
+        self.set_timer_resolution()
+
+    def set_pet_hidden(self, p, flag):
+        if getattr(p, "suppressed", False) == flag:
+            return
+        p.suppressed = flag
+        now = time.time()
+        user_hidden = (p.hidden_until and now < p.hidden_until) or getattr(p, "hidden_in_claude", False)
+        for w in [p.root] + [b.win for b in p.babies]:
             try:
-                t.win.withdraw() if flag else t.win.deiconify()
+                if flag:
+                    w.withdraw()
+                elif not user_hidden:
+                    w.deiconify()
             except tk.TclError:
                 pass
-        if flag and self.fps_win:
-            self.fps_win.hide()
+        if flag:
+            p.bubble_win.hide()
 
     def alive(self):
         try:
@@ -404,7 +434,8 @@ class Stage:
             return
         self.reported.add(feature.KEY)
         name = i18n.tr(getattr(feature, "LABEL", feature.KEY))
-        self.pets[0].say(i18n.tr("Tính năng \"{f}\" bị lỗi nên đã tắt. Xem Cài đặt > Nhật ký lỗi.").replace("{f}", name), 90)
+        self.pets[0].say(i18n.tr("Tính năng \"{f}\" bị lỗi nên đã tắt. Xem Cài đặt > Nhật ký lỗi.").replace("{f}", name), 90,
+                          important=True)
 
     def quit(self):
         self.state.save(force=True)

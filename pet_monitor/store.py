@@ -24,6 +24,8 @@ DEFAULTS = {
     "version": 2,
     "general": {"language": "vi", "fps": 60, "show_fps": False, "battery_saver": True, "scale": 1.0,
                 "autostart": False, "autostart_asked": False, "hide_fullscreen": True, "update_check": True,
+                "quiet_typing": True, "quiet_dnd": True, "quiet_hours": False, "quiet_from": "22:00",
+                "quiet_to": "07:00", "quiet_mode": "silent",
                 "interact": True, "interact_min": 2, "bubble_scale": 0.8, "text_scale": 1.0},
     "pets": [{"id": "p1", "species": "cat", "name": "Mưa", "skin": "orange", "babies": 0, "claude": True,
               "over": {}}],  # over: cài đặt riêng của con này (ghi đè cài đặt chung)

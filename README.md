@@ -22,8 +22,9 @@ và bong bóng thoại riêng; nhiều con cùng lúc sẽ chơi với nhau.
   sửa file, mừng khi test qua, lo khi build hỏng. Xem [Nối với Claude Code](#nối-với-claude-code).
 - **Nhiều màn hình:** con vật sống trên màn hình nó đang đứng, thỉnh thoảng đi sang màn hình bên cạnh.
 - **Mỗi con một tính:** đổi thứ tự, chọn con chính, bật / tắt riêng từng con việc leo cửa sổ, đuổi con trỏ, gõ phím…
-- **Không làm phiền:** tự ẩn khi bạn chơi game, xem video hay trình chiếu toàn màn hình; chỉ tự mở cùng Windows
-  khi bạn đồng ý (hỏi một lần lúc mở đầu tiên).
+- **Không làm phiền:** tự ẩn ở màn hình đang có game, video hay trình chiếu toàn màn hình; im lặng khi bạn đang
+  gõ; theo chế độ Không làm phiền của Windows và giờ yên lặng bạn đặt (im lặng hoặc ẩn hẳn); chỉ tự mở cùng
+  Windows khi bạn đồng ý (hỏi một lần lúc mở đầu tiên).
 - **Cửa sổ Cài đặt** đầy đủ, đổi là áp dụng ngay, dùng được bằng bàn phím; tiếng Việt / English; chạy tới 60 FPS;
   icon ở khay hệ thống; báo khi có bản mới.
 
@@ -104,6 +105,7 @@ Chạy test (mở vài cửa sổ trong lúc chạy, dữ liệu để ở thư 
 | `pet_monitor/interact.py` | Các con chơi với nhau |
 | `pet_monitor/bubbles.py` | Bong bóng thoại (Pillow, cửa sổ layered) |
 | `pet_monitor/fullscreen.py` | Phát hiện app toàn màn hình để tự ẩn |
+| `pet_monitor/quiet.py` | Không làm phiền: khi gõ, theo Windows, theo giờ |
 | `pet_monitor/applog.py` | Nhật ký lỗi (`logs/pet-monitor.log`) |
 | `pet_monitor/claude_hook.py` | Hook Claude Code (ghi trạng thái, cài / gỡ trong settings.json) |
 | `pet_monitor/updates.py` | Báo bản mới (GitHub Releases) |

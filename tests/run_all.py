@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-FILES = ["test_app.py", "test_quiet.py", "test_more.py"]
+FILES = ["test_app.py", "test_quiet.py", "test_more.py", "test_dnd.py"]
 
 
 def main():

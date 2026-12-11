@@ -51,6 +51,8 @@ class Pet(CoreMixin, DrawMixin):
         self.mood, self.level = "idle", 0
         self.name = cfg.get("name") or tr(self.sp.NAME.get(i18n.lang, self.sp.NAME["vi"]))
         self.say_id = None
+        self.bubble_important = False
+        self.suppressed = False  # đang ẩn vì toàn màn hình / không làm phiền (Stage.update_visibility)
         self.state_mtime = 0.0
         self.updated = 0
         self.claude_event = None
@@ -147,7 +149,7 @@ class Pet(CoreMixin, DrawMixin):
         name = dialogs.ask_text(self.stage.root, tr("Đặt tên"), tr("Tên mới:"), self.name)
         if name and name.strip():
             self.stage.rename_pet(self, name)
-            self.say(tr("Từ giờ gọi mình là {name} nha!"), 40)
+            self.say(tr("Từ giờ gọi mình là {name} nha!"), 40, important=True)
 
     def on_menu(self, ev):
         x0, y0, x1, y1 = self.cat_box()
@@ -201,7 +203,7 @@ class Pet(CoreMixin, DrawMixin):
             b.advance()
 
     def frame(self, alpha):
-        if self.stage.suppressed:  # app khác đang toàn màn hình
+        if getattr(self, "suppressed", False):  # màn hình này đang có app toàn màn hình / đang ẩn (không làm phiền)
             return
         if self.hidden_until:
             if time.time() < self.hidden_until:
@@ -279,9 +281,16 @@ class Pet(CoreMixin, DrawMixin):
             return "Chiều rồi, cố lên!"
         return "Tối rồi, {name} ở đây với bạn"
 
-    def say(self, text, ticks=None, kind=None):
+    def say(self, text, ticks=None, kind=None, important=False):
+        """Nói một câu. important=True: thông báo cần thấy (lỗi, bản mới, bạn vừa bấm gì đó) - vẫn nói khi bạn
+        đang gõ hay ở chế độ im lặng; câu thường thì bỏ qua lúc đó (xem quiet.py)."""
         if not text:
             return
+        important = important or kind in ("pet", "eat")  # bạn vừa vuốt ve / cho ăn: luôn đáp lại
+        quiet = getattr(self.stage, "quiet", None)
+        if quiet is not None and not quiet.allows(important):
+            return
+        self.bubble_important = important
         text = tr(text).replace("{name}", self.name).replace("{{name}}", self.name)
         self.bubble = text if len(text) <= 90 else text[:89] + "…"
         self.bubble_start = self.t

@@ -116,7 +116,8 @@ def update(cat):
     limit = int(cat.opt("break_minutes") or 50) * 60
     if r["worked"] >= limit and t >= r["snooze_until"] and r["reminded"] < MAX_REMIND:
         if r["next_at"] is None or t >= r["next_at"]:
-            if fullscreen_busy():  # đang xem phim / chơi game / trình chiếu: để sau
+            quiet = getattr(cat.stage, "quiet", None)
+            if fullscreen_busy() or (quiet is not None and quiet.level):  # phim / game / trình chiếu / không làm phiền: để sau
                 r["next_at"] = t + 60
             else:
                 r["reminded"] += 1
