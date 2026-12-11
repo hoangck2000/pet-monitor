@@ -70,5 +70,5 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             gh release upload $env:GITHUB_REF_NAME $zip --clobber
           } else {
-            gh release create $env:GITHUB_REF_NAME $zip --title "Pet Monitor ${{ steps.ver.outputs.version }}" --generate-notes
+            gh release create $env:GITHUB_REF_NAME $zip --title "Pet Monitor ${{ steps.ver.outputs.version }}" --notes-from-tag
           }
