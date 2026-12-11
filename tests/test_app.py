@@ -9,6 +9,8 @@ sys.path.insert(0, str(ROOT / "pet_monitor"))
 tmp = Path(tempfile.mkdtemp())
 import store
 store.HOME_DIR = tmp; store.OLD_DIR = tmp / "old"
+import quiet
+quiet.last_input = lambda: 0  # không coi là đang gõ dù máy (CI) báo thao tác
 import claude_link, autostart, stage as stage_mod
 claude_link.LINK_FILE = tmp / "link.txt"; stage_mod.CONTROL_FILE = tmp / "control.json"
 autostart.sync = lambda enabled, dry_run=False: []

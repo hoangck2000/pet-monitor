@@ -22,9 +22,11 @@ class LASTINPUTINFO(ctypes.Structure):
 
 
 def last_input():
+    """Thời điểm thao tác cuối (ms); None khi Windows không trả được (phiên không có người dùng, dịch vụ)."""
     li = LASTINPUTINFO()
     li.cbSize = ctypes.sizeof(li)
-    user32.GetLastInputInfo(ctypes.byref(li))
+    if not user32.GetLastInputInfo(ctypes.byref(li)):
+        return None
     return li.dwTime
 
 
@@ -90,7 +92,8 @@ class Quiet:
     def tick(self, ticks):
         """Gọi mỗi nhịp logic (10 lần/giây)."""
         now_in, cur = last_input(), cursor()
-        self.keys = (self.keys + [1 if (now_in != self.last and cur == self.cur) else 0])[-30:]
+        key = now_in is not None and self.last is not None and now_in != self.last and cur == self.cur
+        self.keys = (self.keys + [1 if key else 0])[-30:]
         self.last, self.cur = now_in, cur
         if sum(self.keys[-20:]) >= 4:  # >= 4 nhịp có phím trong 2 giây: đang gõ; im thêm 4 giây sau phím cuối
             self.typing_until = time.time() + 4

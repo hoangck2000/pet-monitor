@@ -21,8 +21,15 @@ def main():
     failed = []
     for f in FILES:
         print(f"=== {f}", flush=True)
-        r = subprocess.run([sys.executable, "-X", "utf8", str(HERE / f)], env=env, capture_output=True,
-                           text=True, encoding="utf-8", errors="replace", timeout=600)
+        try:
+            r = subprocess.run([sys.executable, "-X", "utf8", str(HERE / f)], env=env, capture_output=True,
+                               text=True, encoding="utf-8", errors="replace", timeout=300)
+        except subprocess.TimeoutExpired as e:  # treo: in phần đã chạy để biết dừng ở đâu
+            out = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+            print(out[-3000:])
+            print(f"!!! {f} quá 300 giây, dừng")
+            failed.append(f)
+            continue
         lines = [ln for ln in r.stdout.splitlines() if re.match(r"(ĐẠT|LỖI|BỎ QUA|---)", ln)]
         print("\n".join(lines))
         m = re.search(r"--- (\d+) đạt, (\d+) lỗi", r.stdout)

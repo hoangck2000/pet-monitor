@@ -10,6 +10,8 @@ sys.path.insert(0, str(ROOT / "pet_monitor"))
 tmp = Path(tempfile.mkdtemp())
 import store
 store.HOME_DIR = tmp; store.OLD_DIR = tmp / "old"
+import quiet
+quiet.last_input = lambda: 0  # không coi là đang gõ dù máy (CI) báo thao tác
 import applog
 applog.LOG_DIR = tmp
 import autostart, claude_link, stage as stage_mod, updates, fullscreen, quiet
