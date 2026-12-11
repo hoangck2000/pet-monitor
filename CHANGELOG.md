@@ -22,6 +22,7 @@ phiên bản theo [Semantic Versioning](https://semver.org/).
 - Bộ test trong `tests/`, chạy trên GitHub Actions trước mỗi lần build.
 
 ### Đổi
+- Công tắc và thanh trượt vẽ mịn (khử răng cưa) thay cho hình Tk răng cưa.
 - Hộp thoại Đặt tên, chọn cửa sổ Claude, nhập thành phố dùng giao diện mới thay cho hộp thoại Tk xám.
 - Chữ gợi ý trong Cài đặt to và đậm hơn.
 - Đổi ngôn ngữ thì tên mặc định đổi theo (Mưa ↔ Misty); tên tự đặt giữ nguyên.

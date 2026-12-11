@@ -85,6 +85,21 @@ def mix(a, b, t):
     return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(pa, pb))
 
 
+# ---------- vẽ mịn (khử răng cưa) ----------
+_AA = {}  # ảnh đã vẽ của công tắc / thanh trượt, theo (loại, cỡ, trạng thái, màu nền)
+
+
+def rgb(hex_color):
+    return tuple(int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def aa_image(widget, w, h, bg, paint, S=4):
+    """Vẽ ở cỡ gấp S lần trên nền bg rồi thu nhỏ (LANCZOS): cạnh tròn mịn như ảnh, thay cho hình Tk răng cưa."""
+    img = Image.new("RGB", (w * S, h * S), rgb(bg))
+    paint(ImageDraw.Draw(img), S)
+    return ImageTk.PhotoImage(img.resize((w, h), Image.LANCZOS), master=widget)
+
+
 # ---------- bàn phím ----------
 RING = 2  # độ dày viền focus (cam) quanh điều khiển đang chọn bằng Tab
 def keyable(w, keys, ring_bg=None):
@@ -125,17 +140,23 @@ class Toggle(tk.Canvas):
             self.after(16, self.animate)
 
     def draw(self):
+        step = round(self.pos * 20)  # 21 khung trượt, mỗi khung vẽ một lần rồi dùng lại
+        key = ("toggle", self.W, self.H, step, self["bg"])
+        if key not in _AA:
+            W, H, p = self.W, self.H, step / 20
+            col = rgb(mix(OFF, ACCENT, p))
+
+            def paint(d, S):
+                d.rounded_rectangle([0, 0, W * S - 1, H * S - 1], H * S / 2, fill=col)
+                m = H * 0.14 * S
+                x = m + (W - H) * p * S
+                knob = H * S - 2 * m
+                d.ellipse([x + 0.6 * S, m + 1.2 * S, x + knob + 0.6 * S, m + knob + 1.2 * S],
+                          fill=rgb(mix(mix(OFF, ACCENT, p), "#000000", 0.22)))
+                d.ellipse([x, m, x + knob, m + knob], fill=(255, 255, 255))
+            _AA[key] = aa_image(self, W, H, self["bg"], paint)
         self.delete("all")
-        W, H, p = self.W, self.H, self.pos
-        col = mix(OFF, ACCENT, p)
-        self.create_oval(0, 0, H, H, fill=col, width=0)
-        self.create_oval(W - H, 0, W, H, fill=col, width=0)
-        self.create_rectangle(H / 2, 0, W - H / 2, H, fill=col, width=0)
-        m = H * 0.14
-        x = m + (W - H) * p
-        self.create_oval(x + 1, m + 1.5, x + H - 2 * m + 1, H - m + 1.5, fill=mix(col, "#000000", 0.18), width=0)
-        self.create_oval(x, m, x + H - 2 * m, H - m, fill="#ffffff", width=0)
-        self.move("all", RING, RING)
+        self.create_image(RING, RING, image=_AA[key], anchor="nw")
 
 
 class Slider(tk.Canvas):
@@ -172,15 +193,24 @@ class Slider(tk.Canvas):
             self.on_move(self.value)
 
     def draw(self):
+        key = ("slider", self.W, self.H, round(self.value, 2), self.lo, self.hi, self["bg"])
+        if key not in _AA:
+            k, W, H = self.k, self.W, self.H
+            pad = 10 * k
+            xv = pad + (self.value - self.lo) / (self.hi - self.lo) * (W - 2 * pad)
+
+            def paint(d, S):
+                y, t = H / 2 * S, 3 * k * S  # tâm, nửa bề dày rãnh
+                d.rounded_rectangle([pad * S - t, y - t, (W - pad) * S + t, y + t], t, fill=rgb(BORDER))
+                d.rounded_rectangle([pad * S - t, y - t, xv * S + t, y + t], t, fill=rgb(ACCENT))
+                r, x = 8 * k * S, xv * S
+                d.ellipse([x - r, y - r + 1.2 * S, x + r, y + r + 1.2 * S], fill=rgb("#e2d3c0"))
+                d.ellipse([x - r, y - r, x + r, y + r], fill=rgb(ACCENT))
+                rin = r - 2 * k * S
+                d.ellipse([x - rin, y - rin, x + rin, y + rin], fill=(255, 255, 255))
+            _AA[key] = aa_image(self, W, H, self["bg"], paint)
         self.delete("all")
-        k, pad, y = self.k, 10 * self.k, self.H / 2
-        x = pad + (self.value - self.lo) / (self.hi - self.lo) * (self.W - 2 * pad)
-        self.create_line(pad, y, self.W - pad, y, fill=BORDER, width=round(6 * k), capstyle="round")
-        self.create_line(pad, y, x, y, fill=ACCENT, width=round(6 * k), capstyle="round")
-        r = 8 * k
-        self.create_oval(x - r, y - r + 1, x + r, y + r + 1, fill="#e2d3c0", width=0)
-        self.create_oval(x - r, y - r, x + r, y + r, fill="#ffffff", outline=ACCENT, width=round(2 * k))
-        self.move("all", RING, RING)
+        self.create_image(RING, RING, image=_AA[key], anchor="nw")
 
 
 class Segmented(tk.Frame):
