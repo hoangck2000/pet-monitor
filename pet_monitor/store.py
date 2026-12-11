@@ -23,8 +23,8 @@ MAX_PETS = 4
 DEFAULTS = {
     "version": 2,
     "general": {"language": "vi", "fps": 60, "show_fps": False, "battery_saver": True, "scale": 1.0,
-                "autostart": True, "interact": True, "interact_min": 2,
-                "bubble_scale": 0.8, "text_scale": 1.0},
+                "autostart": False, "autostart_asked": False, "hide_fullscreen": True,
+                "interact": True, "interact_min": 2, "bubble_scale": 0.8, "text_scale": 1.0},
     "pets": [{"id": "p1", "species": "cat", "name": "Mưa", "skin": "orange", "babies": 0, "claude": True}],
     "behavior": {"climb_walls": True, "climb_windows": True, "throw": True, "cursor_chase": True, "typing": True,
                  "push_windows": False, "push_skip": []},
@@ -119,6 +119,8 @@ class Settings:
         self.values = copy.deepcopy(self.defaults)
         self.mtime = None
         self.broken = False
+        self.fresh = False      # chưa từng có settings.json (cài mới)
+        self.migrated = False   # có chép cài đặt từ mèo desktop cũ
         self.listeners = []
         self.load()
         if not self.path.exists():
@@ -129,6 +131,7 @@ class Settings:
             self.mtime = self.path.stat().st_mtime
         except OSError:
             self.mtime = None
+            self.fresh = True
             self.values = self.first_run()
             return
         data = read_json(self.path)
@@ -152,6 +155,7 @@ class Settings:
         old = read_json(OLD_DIR / "settings.json")
         if isinstance(old, dict):
             log("chép cài đặt từ mèo desktop cũ")
+            self.migrated = True
             vals = merge(self.defaults, migrate_v1(old))
             vals["pets"] = clean_pets(vals["pets"])
             return vals

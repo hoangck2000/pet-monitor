@@ -14,6 +14,7 @@ import time
 import tkinter as tk
 from ctypes import wintypes
 
+import applog
 import autostart
 import features
 import i18n
@@ -21,6 +22,7 @@ import species
 from bubbles import LayeredWindow, font
 from claude_link import ClaudeLink
 from core import dpi_scale, work_area
+import fullscreen
 from interact import Interactions
 from pet import Pet
 from tray import Tray
@@ -50,6 +52,9 @@ class Stage:
         self.root.title("Pet Monitor")
         self.s = dpi_scale(self.root)
         self.set_app_icon()
+        self.root.report_callback_exception = lambda t, e, tb: applog._write("callback Tk", t, e, tb)
+        self.reported = set()
+        self.suppressed = False  # đang ẩn vì có app toàn màn hình
         self.features = features.load()
         extra = {f.KEY: getattr(f, "DEFAULT", True) for f in self.features}
         self.settings = Settings(extra_defaults=extra)
@@ -77,7 +82,7 @@ class Stage:
         self.set_timer_resolution()
         now = time.perf_counter()
         self.last_logic, self.next_frame = now, now
-        autostart.sync(self.settings.get("general.autostart"))
+        self.check_autostart()
         self.tray = Tray(self)
         self.root.after(10, self.loop)
 
@@ -145,8 +150,10 @@ class Stage:
                 p.frame(alpha)
             self.draw_ms = self.draw_ms * 0.9 + (time.perf_counter() - t0) * 1000 * 0.1
             self.count_fps()
-        except tk.TclError:
-            return
+        except Exception:
+            if not self.alive():
+                return  # đã thoát
+            applog.exception("vòng lặp")  # ghi log rồi chạy tiếp, không để app đứng hình
         dt = 1.0 / self.target_fps()
         self.next_frame += dt
         now = time.perf_counter()
@@ -168,6 +175,10 @@ class Stage:
             if time.time() - self.save_at >= 30:
                 self.save_at = time.time()
                 self.state.save()
+        if self.ticks % 10 == 0:
+            fs = bool(self.settings.get("general.hide_fullscreen")) and fullscreen.foreground_fullscreen()
+            if fs != self.suppressed:
+                self.set_suppressed(fs)
         if self.ticks % 100 == 0:
             was = self.battery
             self.battery = on_battery()
@@ -251,6 +262,8 @@ class Stage:
             i18n.set_lang(new["general"]["language"])
         if old["general"].get("autostart") != new["general"].get("autostart"):
             autostart.sync(new["general"].get("autostart"))
+            if not new["general"].get("autostart_asked"):  # đã tự chọn trong Cài đặt: khỏi hỏi nữa
+                self.settings.set("general.autostart_asked", True)
         if old["general"].get("fps") != new["general"].get("fps"):
             self.set_timer_resolution()
         rebuild_all = old["general"].get("scale") != new["general"].get("scale")
@@ -300,6 +313,72 @@ class Stage:
                 t.win.withdraw() if seconds else t.win.deiconify()
             except tk.TclError:
                 pass
+
+    def check_autostart(self):
+        """Tự chạy cùng Windows: chỉ bật khi người dùng đồng ý.
+        - Đã có settings từ bản trước: giữ lựa chọn cũ, không hỏi.
+        - Chuyển từ mèo desktop cũ (đã có shortcut tự chạy): coi như đồng ý.
+        - Cài mới: hỏi một lần (hộp thoại chào mừng)."""
+        st = self.settings
+        if not st.get("general.autostart_asked"):
+            if not st.fresh:
+                st.set("general.autostart_asked", True)
+            elif st.migrated or autostart.OLD.exists():
+                st.values["general"]["autostart"] = True
+                st.set("general.autostart_asked", True)
+            else:
+                self.root.after(1500, self.ask_autostart)
+                return
+        autostart.sync(st.get("general.autostart"))
+
+    def ask_autostart(self):
+        if self.settings.get("general.autostart_asked"):
+            return  # đã chọn trong Cài đặt trước khi hộp thoại kịp hiện
+        import settings_ui
+        settings_ui.ask_autostart(self, self.answer_autostart)
+
+    def answer_autostart(self, yes):
+        self.settings.values["general"]["autostart"] = bool(yes)
+        self.settings.set("general.autostart_asked", True)
+        autostart.sync(bool(yes))
+
+    def set_suppressed(self, flag):
+        """Ẩn / hiện lại mọi cửa sổ của app khi app khác vào / thoát toàn màn hình."""
+        self.suppressed = flag
+        now = time.time()
+        for p in self.pets:
+            user_hidden = (p.hidden_until and now < p.hidden_until) or getattr(p, "hidden_in_claude", False)
+            for w in [p.root] + [b.win for b in p.babies]:
+                try:
+                    if flag:
+                        w.withdraw()
+                    elif not user_hidden:
+                        w.deiconify()
+                except tk.TclError:
+                    pass
+            if flag:
+                p.bubble_win.hide()
+        for t in self.toys:
+            try:
+                t.win.withdraw() if flag else t.win.deiconify()
+            except tk.TclError:
+                pass
+        if flag and self.fps_win:
+            self.fps_win.hide()
+
+    def alive(self):
+        try:
+            return bool(self.root.winfo_exists())
+        except tk.TclError:
+            return False
+
+    def feature_failed(self, feature):
+        """Một tính năng lỗi và đã tắt: báo một lần (con chính nói), chi tiết ở nhật ký lỗi."""
+        if feature.KEY in self.reported or not self.pets:
+            return
+        self.reported.add(feature.KEY)
+        name = i18n.tr(getattr(feature, "LABEL", feature.KEY))
+        self.pets[0].say(i18n.tr("Tính năng \"{f}\" bị lỗi nên đã tắt. Xem Cài đặt > Nhật ký lỗi.").replace("{f}", name), 90)
 
     def quit(self):
         self.state.save(force=True)

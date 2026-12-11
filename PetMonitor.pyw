@@ -81,6 +81,8 @@ def main():
             claude_link.resolve_data_dir(args)  # ghi link.txt cho app đang chạy đọc
         return
     kernel32.CreateMutexW(None, False, MUTEX)
+    import applog
+    applog.setup()  # từ đây mọi lỗi ghi vào %APPDATA%\\PetMonitor\\logs\\pet-monitor.log
     # taskbar nhóm cửa sổ theo app này (icon Pet Monitor), không theo python.exe
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PetMonitor.App")
     remember_location()

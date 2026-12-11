@@ -5,6 +5,8 @@
 Pixel pets that roam your Windows desktop: cat, dog, rabbit, bird and hamster. Each species has its own
 habits, lines and speech bubble style, and when several share the screen they play together.
 
+![Pets roaming the desktop](designs/demo.gif)
+
 ![Speech bubbles per species](designs/bubbles.png)
 
 ## Features
@@ -20,7 +22,11 @@ habits, lines and speech bubble style, and when several share the screen they pl
 - **Weather and seasons:** holiday hats, an umbrella when it rains (Open-Meteo, optional).
 - **Claude Code link (optional):** the main pet reacts to what Claude is doing when used with the
   `pet-cat` mod.
+- **Stays out of the way:** hides while a game, video or slideshow is full screen; opens at sign-in only if
+  you say yes (asked once, on first launch).
 - **Settings window** with instant apply; Vietnamese / English; up to 60 FPS; system tray icon.
+
+![Settings window](designs/settings_en.png)
 
 ## Install
 
@@ -28,7 +34,9 @@ habits, lines and speech bubble style, and when several share the screen they pl
 2. Unzip it and run `PetMonitor.exe`.
 3. Right-click a pet or the tray icon → **Settings**.
 
-Settings and pet state live in `%APPDATA%\PetMonitor`.
+Settings and pet state live in `%APPDATA%\PetMonitor`. If something goes wrong, the error log is
+`%APPDATA%\PetMonitor\logs\pet-monitor.log` (or Settings → **Error log**); a feature that fails tells you
+through the main pet and turns itself off while the rest keeps running.
 
 ## Run from source
 
@@ -75,6 +83,12 @@ Run the **Build** workflow manually from the Actions tab for a test build; the z
 | `pet_monitor/species/` | Sprites, habits and lines for each species |
 | `pet_monitor/interact.py` | Pets playing together |
 | `pet_monitor/bubbles.py` | Speech bubbles (Pillow, layered windows) |
+| `pet_monitor/fullscreen.py` | Full-screen app detection (auto hide) |
+| `pet_monitor/applog.py` | Error log (`logs/pet-monitor.log`) |
 | `pet_monitor/features/` | Add-ons: break reminder, toys, weather… |
 | `pet_monitor/settings_ui.py` | Settings window |
 | `pet_monitor/i18n.py` | Vietnamese / English strings |
+
+## License
+
+[MIT](LICENSE)

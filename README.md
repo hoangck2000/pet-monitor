@@ -5,6 +5,8 @@
 Thú cưng pixel đi lại trên màn hình Windows: mèo, chó, thỏ, chim, hamster. Mỗi loài có thói quen, lời thoại
 và bong bóng thoại riêng; nhiều con cùng lúc sẽ chơi với nhau.
 
+![Thú cưng đi lại trên màn hình](designs/demo.gif)
+
 ![Bong bóng thoại theo loài](designs/bubbles.png)
 
 ## Tính năng
@@ -17,15 +19,21 @@ và bong bóng thoại riêng; nhiều con cùng lúc sẽ chơi với nhau.
 - **Nhắc nhở:** nhắc nghỉ ngơi (số phút tùy chọn), báo pin yếu, hẹn giờ.
 - **Thời tiết và mùa:** mũ theo dịp lễ, che ô khi trời mưa (Open-Meteo, tùy chọn).
 - **Kết nối Claude Code (tùy chọn):** con chính phản ứng theo việc Claude đang làm khi dùng cùng mod `pet-cat`.
+- **Không làm phiền:** tự ẩn khi bạn chơi game, xem video hay trình chiếu toàn màn hình; chỉ tự mở cùng Windows
+  khi bạn đồng ý (hỏi một lần lúc mở đầu tiên).
 - **Cửa sổ Cài đặt** đầy đủ, đổi là áp dụng ngay; tiếng Việt / English; chạy tới 60 FPS; icon ở khay hệ thống.
+
+![Cửa sổ Cài đặt](designs/settings_vi.png)
 
 ## Cài đặt
 
-1. Tải `PetMonitor-1.0.0-win64.zip` ở trang [Releases](../../releases).
+1. Tải `PetMonitor-<phiên bản>-win64.zip` ở trang [Releases](../../releases).
 2. Giải nén, chạy `PetMonitor.exe`.
 3. Chuột phải vào con vật hoặc icon ở khay hệ thống → **Cài đặt**.
 
-Dữ liệu (cài đặt, trạng thái) nằm ở `%APPDATA%\PetMonitor`.
+Dữ liệu (cài đặt, trạng thái) nằm ở `%APPDATA%\PetMonitor`. Nếu có lỗi, xem nhật ký ở
+`%APPDATA%\PetMonitor\logs\pet-monitor.log` (hoặc Cài đặt → **Nhật ký lỗi**); khi một tính năng lỗi, con chính
+sẽ báo và tính năng đó tự tắt, các phần khác vẫn chạy.
 
 ## Chạy từ mã nguồn
 
@@ -61,6 +69,8 @@ Kiểm tra môi trường, không mở cửa sổ:
 | `pet_monitor/species/` | Hình, thói quen, lời thoại của từng loài |
 | `pet_monitor/interact.py` | Các con chơi với nhau |
 | `pet_monitor/bubbles.py` | Bong bóng thoại (Pillow, cửa sổ layered) |
+| `pet_monitor/fullscreen.py` | Phát hiện app toàn màn hình để tự ẩn |
+| `pet_monitor/applog.py` | Nhật ký lỗi (`logs/pet-monitor.log`) |
 | `pet_monitor/features/` | Tính năng thêm: nhắc nghỉ, đồ chơi, thời tiết… |
 | `pet_monitor/settings_ui.py` | Cửa sổ Cài đặt |
 | `pet_monitor/i18n.py` | Tiếng Việt / English |
@@ -73,3 +83,7 @@ Kiểm tra môi trường, không mở cửa sổ:
    `APP_VERSION`, rồi tạo Release kèm `PetMonitor-1.1.0-win64.zip`.
 
 Chạy tay workflow **Build** ở tab Actions để chỉ build thử; file zip nằm ở mục Artifacts.
+
+## Giấy phép
+
+[MIT](LICENSE)

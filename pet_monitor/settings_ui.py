@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw, ImageTk
 import bubbles
 import i18n
 import species
+from applog import LOG_DIR, LOG_FILE
 from i18n import ui
 from store import APP_VERSION, HOME_DIR, MAX_PETS
 from tray import pet_icon
@@ -322,6 +323,45 @@ class Button(tk.Label):
             self.configure(bg=HOVER if hover else CARD, fg=INK, highlightbackground=ACCENT if hover else BORDER)
 
 
+# ---------- hộp thoại chào mừng (lần mở đầu tiên) ----------
+def ask_autostart(stage, answer):
+    """Hỏi có tự mở Pet Monitor cùng Windows không. Đóng hộp thoại = Không."""
+    k = max(1.0, stage.s)
+    w = tk.Toplevel(stage.root)
+    w.title("Pet Monitor")
+    w.configure(bg=CARD)
+    w.resizable(False, False)
+    w.attributes("-topmost", True)
+    done = []
+
+    def reply(yes):
+        if not done:
+            done.append(yes)
+            answer(yes)
+        w.destroy()
+    w.protocol("WM_DELETE_WINDOW", lambda: reply(False))
+    body = tk.Frame(w, bg=CARD, padx=round(26 * k), pady=round(22 * k))
+    body.pack(fill="both", expand=True)
+    w.logo = ImageTk.PhotoImage(pet_icon(round(56 * k)), master=w)
+    tk.Label(body, image=w.logo, bg=CARD).pack(side="left", anchor="n", padx=(0, round(16 * k)))
+    col = tk.Frame(body, bg=CARD)
+    col.pack(side="left", fill="both")
+    tk.Label(col, text=ui("welcome"), bg=CARD, fg=INK, font=(SEMI, 14)).pack(anchor="w")
+    tk.Label(col, text=ui("welcome_ask"), bg=CARD, fg=INK, font=(FONT, 10), justify="left",
+             wraplength=round(330 * k)).pack(anchor="w", pady=(round(6 * k), 0))
+    tk.Label(col, text=ui("welcome_hint"), bg=CARD, fg=MUTED, font=(FONT, 9), justify="left",
+             wraplength=round(330 * k)).pack(anchor="w", pady=(round(4 * k), round(16 * k)))
+    bar = tk.Frame(col, bg=CARD)
+    bar.pack(anchor="e")
+    Button(bar, ui("welcome_no"), lambda: reply(False)).pack(side="left", padx=(0, round(8 * k)))
+    Button(bar, ui("welcome_yes"), lambda: reply(True), "primary").pack(side="left")
+    w.update_idletasks()
+    sw, sh = w.winfo_screenwidth(), w.winfo_screenheight()
+    w.geometry(f"+{(sw - w.winfo_width()) // 2}+{(sh - w.winfo_height()) // 3}")
+    w.focus_force()
+    return w
+
+
 # ---------- cửa sổ ----------
 class SettingsWindow:
     def __init__(self, stage):
@@ -439,6 +479,9 @@ class SettingsWindow:
                         cursor="hand2")
         link.pack(anchor="w")
         link.bind("<Button-1>", lambda _e: os.startfile(str(HOME_DIR)))
+        logl = tk.Label(bottom, text=ui("error_log"), bg=SIDE, fg=ACCENT_DARK, font=(FONT, 9, "underline"), cursor="hand2")
+        logl.pack(anchor="w", pady=(2, 0))
+        logl.bind("<Button-1>", lambda _e: os.startfile(str(LOG_FILE if LOG_FILE.exists() else LOG_DIR)))
         tk.Label(bottom, text=f"{ui('version')} {VERSION}", bg=SIDE, fg=MUTED, font=(FONT, 8)).pack(anchor="w", pady=(4, 0))
 
     def paint_nav(self):
@@ -577,6 +620,7 @@ class SettingsWindow:
         Stepper(self.row(c, "general.interact_min"), 2, MAX_PETS, int(self.settings.get("general.interact_min") or 2),
                 lambda v: self.set("general.interact_min", v)).pack()
         c = self.card(ui("c_system"))
+        self.toggle(c, "general.hide_fullscreen")
         self.toggle(c, "general.autostart")
 
     def page_behavior(self):
@@ -627,15 +671,15 @@ class SettingsWindow:
             pic.pack_propagate(False)
             tk.Label(pic, image=self.img(pet_icon(self.S(56), sp.KEY, pal=skin[1], bg=False)),
                      bg="#f6eee2").pack(expand=True)
-            if not cfg.get("claude"):
-                def on_remove(i=i):
-                    del pets[i]
-                    save(rebuild=True)
-                Button(r, ui("remove"), on_remove, "danger").pack(side="right", anchor="n")
             mid = tk.Frame(r, bg=CARD, padx=self.S(14))
             mid.pack(side="left", fill="x", expand=True)
             top = tk.Frame(mid, bg=CARD)
             top.pack(fill="x", anchor="w")
+            if not cfg.get("claude"):  # nút Xóa nằm cùng hàng tên để hàng dưới đủ chỗ cho ô số con non
+                def on_remove(i=i):
+                    del pets[i]
+                    save(rebuild=True)
+                Button(top, ui("remove"), on_remove, "danger").pack(side="right")
             nv = tk.StringVar(master=self.win, value=cfg["name"])
             e = tk.Entry(top, textvariable=nv, width=16, font=(SEMI, 11), relief="flat", bg=CARD, fg=INK,
                          insertbackground=INK, highlightthickness=1, highlightbackground=BORDER, highlightcolor=ACCENT)

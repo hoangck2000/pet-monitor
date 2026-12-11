@@ -55,7 +55,8 @@ EN = {
     "{name} ơi, chơi đuổi bắt không?": "{name}, wanna play tag?", "Đuổi theo nè!": "Catch me!",
     "Ngủ chung cho ấm~": "Napping together~", "Chào bạn mới!": "Hi new friend!",
     "Cỡ thế này được chưa?": "Is this size OK?",
-    "Số phút khác…": "Other minutes…", "Đặt tên…": "Rename…", "Đặt tên": "Rename", "Tên mới:": "New name:",
+    "Số phút khác…": "Other minutes…",
+    "Tính năng \"{f}\" bị lỗi nên đã tắt. Xem Cài đặt > Nhật ký lỗi.": "\"{f}\" hit an error and was turned off. See Settings > Error log.", "Đặt tên…": "Rename…", "Đặt tên": "Rename", "Tên mới:": "New name:",
     "Từ giờ gọi mình là {name} nha!": "Call me {name} from now on!",
 }
 PATTERNS = [
@@ -149,7 +150,7 @@ def translate_menu(menu):
 
 # --- Chữ thêm cho cửa sổ Cài đặt kiểu mới (phụ đề trang, tên thẻ, dòng giải thích dưới mỗi mục) ---
 UI["vi"].update({
-    "settings_word": "Cài đặt", "data_folder": "Mở thư mục dữ liệu",
+    "settings_word": "Cài đặt", "data_folder": "Mở thư mục dữ liệu", "error_log": "Nhật ký lỗi",
     "sub_general": "Ngôn ngữ, kích thước, hiệu năng và khởi động",
     "sub_pets": "Tối đa 4 con. Bấm vào tên để đổi. Con có dấu ★ nối với Claude",
     "sub_behavior": "Các con vật được phép làm gì trên màn hình",
@@ -163,6 +164,9 @@ UI["vi"].update({
     "h_fps": "Cao thì mượt hơn, tốn máy hơn một chút", "h_battery_saver": "Đỡ hao pin laptop",
     "h_show_fps": "Ô nhỏ ở góc trên trái màn hình",
     "h_interact": "Đuổi bắt, đánh hơi, hót, ngủ chung…", "h_autostart": "Mở Pet Monitor khi bật máy",
+    "welcome": "Chào mừng đến với Pet Monitor!", "welcome_ask": "Bạn có muốn Pet Monitor tự mở mỗi khi bật máy không?",
+    "welcome_hint": "Đổi lại lúc nào cũng được trong Cài đặt > Chung.", "welcome_yes": "Có, tự mở", "welcome_no": "Không, cảm ơn",
+    "hide_fullscreen": "Ẩn khi có app toàn màn hình", "h_hide_fullscreen": "Game, video, trình chiếu… thú cưng tự ẩn, thoát ra thì hiện lại",
     "climb_walls": "Leo tường và trần", "h_climb_walls": "Chỉ mèo leo được",
     "climb_windows": "Nhảy lên mép cửa sổ", "h_climb_windows": "Đứng hoặc đậu trên thanh tiêu đề cửa sổ",
     "throw": "Cho cầm ném", "h_throw": "Kéo rồi thả nhanh để ném; ném nhiều quá sẽ dỗi",
@@ -179,7 +183,7 @@ UI["vi"].update({
     "weather_city": "Thành phố",
 })
 UI["en"].update({
-    "settings_word": "Settings", "data_folder": "Open data folder",
+    "settings_word": "Settings", "data_folder": "Open data folder", "error_log": "Error log",
     "sub_general": "Language, size, performance and startup",
     "sub_pets": "Up to 4 pets. Click a name to rename. The ★ pet is linked to Claude",
     "sub_behavior": "What your pets may do on the screen",
@@ -193,6 +197,9 @@ UI["en"].update({
     "h_fps": "Higher is smoother, uses a little more CPU", "h_battery_saver": "Saves laptop battery",
     "h_show_fps": "Small badge in the top-left corner",
     "h_interact": "Chasing, sniffing, singing, napping together…", "h_autostart": "Open Pet Monitor when you sign in",
+    "welcome": "Welcome to Pet Monitor!", "welcome_ask": "Would you like Pet Monitor to open when you sign in to Windows?",
+    "welcome_hint": "You can change this any time in Settings > General.", "welcome_yes": "Yes, open at sign-in", "welcome_no": "No, thanks",
+    "hide_fullscreen": "Hide during full-screen apps", "h_hide_fullscreen": "Games, videos, slideshows… pets hide and come back after",
     "climb_walls": "Climb walls and ceiling", "h_climb_walls": "Cats only",
     "climb_windows": "Jump onto window edges", "h_climb_windows": "Stand or perch on window title bars",
     "throw": "Allow throwing", "h_throw": "Drag and release fast to throw; too much and they sulk",

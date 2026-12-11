@@ -169,9 +169,11 @@ class Pet(CoreMixin, DrawMixin):
             return
         try:
             fn(self)
-        except Exception as e:  # tắt riêng tính năng lỗi, con vật vẫn chạy
+        except Exception:  # tắt riêng tính năng lỗi, con vật vẫn chạy; ghi log và báo người dùng
             self.broken_features.add(f.KEY)
-            print(f"[pet-monitor] {self.sp.KEY}: feature {f.KEY} failed in {hook}: {e!r}", file=sys.stderr)
+            import applog
+            applog.exception(f"{self.sp.KEY} ({self.name}): tính năng {f.KEY} lỗi ở {hook}")
+            self.stage.feature_failed(f)
 
     def features_update(self):
         for f in self.features:
@@ -196,6 +198,8 @@ class Pet(CoreMixin, DrawMixin):
             b.advance()
 
     def frame(self, alpha):
+        if self.stage.suppressed:  # app khác đang toàn màn hình
+            return
         if self.hidden_until:
             if time.time() < self.hidden_until:
                 return
