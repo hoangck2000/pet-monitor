@@ -5,6 +5,8 @@ phiên bản theo [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-11
+
 ### Thêm
 - Bộ cài `PetMonitor-<version>-setup.exe` (Inno Setup): cài cho riêng bạn, không cần quyền admin, gỡ được ở
   Settings > Apps; khi gỡ hỏi có xóa cài đặt / dữ liệu không (mặc định giữ). Release kèm `SHA256SUMS.txt`.
@@ -52,6 +54,7 @@ phiên bản theo [Semantic Versioning](https://semver.org/).
 - Bản đầu tiên: 5 loài, tối đa 4 con, chơi với nhau, nhắc nghỉ, thời tiết, nối Claude Code qua mod `pet-cat`,
   icon khay hệ thống, tiếng Việt / English.
 
-[Unreleased]: https://github.com/hoangck2000/pet-monitor/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/hoangck2000/pet-monitor/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/hoangck2000/pet-monitor/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/hoangck2000/pet-monitor/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/hoangck2000/pet-monitor/releases/tag/v1.0.0

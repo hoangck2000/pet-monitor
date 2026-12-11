@@ -118,10 +118,10 @@ Chạy test (mở vài cửa sổ trong lúc chạy, dữ liệu để ở thư 
 
 ## Phát hành bản mới
 
-1. Đổi `APP_VERSION` trong `pet_monitor/store.py`, ví dụ `"1.1.0"`, rồi commit.
-2. Tạo tag và push: `git tag -a v1.1.0 -m "Pet Monitor 1.1.0"`, rồi `git push origin v1.1.0`.
+1. Đổi `APP_VERSION` trong `pet_monitor/store.py`, ví dụ `"1.2.0"`, rồi commit.
+2. Tạo tag và push: `git tag -a v1.2.0 -m "Pet Monitor 1.2.0"`, rồi `git push origin v1.2.0`.
 3. GitHub Actions (`.github/workflows/release.yml`) build `PetMonitor.exe` trên Windows, kiểm tra tag khớp
-   `APP_VERSION`, rồi tạo Release kèm `PetMonitor-1.1.0-win64.zip`.
+   `APP_VERSION`, rồi tạo Release kèm bộ cài `-setup.exe`, file `-win64.zip` và `SHA256SUMS.txt`.
 
 Chạy tay workflow **Build** ở tab Actions để chỉ build thử; các file nằm ở mục Artifacts. Mỗi lần build đều chạy
 test (`tests/run_all.py`) và cài thử / gỡ thử bộ cài trước. Ghi thay đổi vào [CHANGELOG.md](CHANGELOG.md).

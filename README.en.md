@@ -102,10 +102,10 @@ Other switches: `--settings` opens the settings window of the running app, `--qu
 
 ## Release a new version
 
-1. Bump `APP_VERSION` in `pet_monitor/store.py`, e.g. `"1.1.0"`, and commit.
-2. Tag and push: `git tag -a v1.1.0 -m "Pet Monitor 1.1.0"`, then `git push origin v1.1.0`.
+1. Bump `APP_VERSION` in `pet_monitor/store.py`, e.g. `"1.2.0"`, and commit.
+2. Tag and push: `git tag -a v1.2.0 -m "Pet Monitor 1.2.0"`, then `git push origin v1.2.0`.
 3. GitHub Actions (`.github/workflows/release.yml`) builds `PetMonitor.exe` on Windows, checks that the tag
-   matches `APP_VERSION`, and creates a Release with `PetMonitor-1.1.0-win64.zip`.
+   matches `APP_VERSION`, and creates a Release with the `-setup.exe` installer, the `-win64.zip` and `SHA256SUMS.txt`.
 
 Run the **Build** workflow manually from the Actions tab for a test build; the files are attached as
 artifacts. Every build runs the tests (`tests/run_all.py`) and a silent install / uninstall of the installer first.
